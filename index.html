@@ -214,6 +214,24 @@ function selectCategory(name) {
   renderStores();
 }
 
+function getActiveDiscounts(storeId) {
+  const now = new Date();
+  const today = [
+    now.getFullYear(),
+    String(now.getMonth() + 1).padStart(2, "0"),
+    String(now.getDate()).padStart(2, "0")
+  ].join("-");
+
+  return allDiscounts
+    .filter(d => {
+      if (d.store_id !== storeId) return false;
+      if (d.valid_from && d.valid_from > today) return false;
+      if (d.valid_until && d.valid_until < today) return false;
+      return true;
+    })
+    .sort((a, b) => Number(b.discount_percent || 0) - Number(a.discount_percent || 0));
+}
+
 function renderStores() {
   const search = $("search").value.trim().toLowerCase();
 
@@ -237,7 +255,7 @@ function renderStores() {
   }
 
   $("storeList").innerHTML = filtered.map(store => {
-    const discounts = allDiscounts.filter(d => d.store_id === store.id);
+    const discounts = getActiveDiscounts(store.id);
     const best = discounts[0];
 
     return `
@@ -256,7 +274,7 @@ function showStore(id) {
   const store = allStores.find(s => s.id === id);
   if (!store) return;
 
-  const discounts = allDiscounts.filter(d => d.store_id === id);
+  const discounts = getActiveDiscounts(id);
   const details = [
     "نام فروشگاه: " + store.name,
     "دسته‌بندی: " + (store.category || "ثبت نشده"),
