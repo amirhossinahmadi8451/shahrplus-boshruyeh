@@ -119,6 +119,7 @@ footer{background:#10382d;color:#dce8df;text-align:center;padding:25px 15px;font
     <button class="tab active" onclick="showAdminTab('stores',this)">درخواست فروشگاه‌ها</button>
     <button class="tab" onclick="showAdminTab('discounts',this)">درخواست تخفیف‌ها</button>
     <button class="tab" onclick="showAdminTab('approved',this)">فروشگاه‌های تأییدشده</button>
+    <button class="tab" onclick="showAdminTab('payments',this)">پرداخت‌های عضویت</button>
   </div>
 
   <div id="adminMessage" class="data-status">پنل مدیریت</div>
@@ -171,6 +172,7 @@ let allStores = [];
 let allDiscounts = [];
 let adminStores = [];
 let adminDiscounts = [];
+let adminPayments = [];
 let activeCategory = "همه";
 let adminUser = null;
 let currentAdminTab = "stores";
@@ -303,6 +305,9 @@ async function loadPublicData() {
 
     if (storesResult.error) throw storesResult.error;
     if (discountsResult.error) throw discountsResult.error;
+    if (paymentsResult.error) throw paymentsResult.error;
+
+    adminPayments = paymentsResult.data || [];
 
     allStores = storesResult.data || [];
     allDiscounts = discountsResult.data || [];
@@ -389,11 +394,14 @@ async function loadAdminData() {
   showMessage("adminMessage","در حال دریافت اطلاعات مدیریت...");
 
   try {
-    const [storesResult,discountsResult] = await Promise.all([
+    const [storesResult,discountsResult,paymentsResult] = await Promise.all([
       client.from("stores")
         .select("id,name,category,city,address,phone,description,status"),
       client.from("discounts")
-        .select("id,store_id,title,description,discount_percent,minimum_purchase,status")
+        .select("id,store_id,title,description,discount_percent,minimum_purchase,status"),
+      client.from("membership_payments")
+        .select("id,user_id,amount,sender_name,sender_card_last4,tracking_code,payment_date,receipt_file_path,status,admin_note,created_at,reviewed_at")
+        .order("created_at",{ascending:false})
     ]);
 
     if (storesResult.error) throw storesResult.error;
@@ -428,7 +436,7 @@ function showAdminTab(tab,button) {
   if (button) {
     button.classList.add("active");
   } else {
-    const index = {stores:0,discounts:1,approved:2}[tab];
+    const index = {stores:0,discounts:1,approved:2,payments:3}[tab];
     document.querySelectorAll(".tab")[index]?.classList.add("active");
   }
 
@@ -474,6 +482,26 @@ function showAdminTab(tab,button) {
     }).join("") : '<div class="empty">درخواست تخفیف جدیدی وجود ندارد.</div>';
   }
 
+  if (tab === "payments") {
+    const items = adminPayments.filter(p => p.status === "pending");
+    content.innerHTML = items.length ? items.map(p => `
+      <div class="admin-item">
+        <h3>درخواست پرداخت عضویت</h3>
+        <p>مبلغ: <strong>${safe(Number(p.amount || 0).toLocaleString("fa-IR"))} تومان</strong></p>
+        <p>نام واریزکننده: ${safe(p.sender_name || "ثبت نشده")}</p>
+        <p>چهار رقم آخر کارت: ${safe(p.sender_card_last4 || "ثبت نشده")}</p>
+        <p>کد پیگیری: ${safe(p.tracking_code || "ثبت نشده")}</p>
+        <p>تاریخ واریز: ${safe(p.payment_date || "ثبت نشده")}</p>
+        <p>شناسه کاربر: <small>${safe(p.user_id)}</small></p>
+        <p>رسید: ${p.receipt_file_path ? "فایل رسید ثبت شده (نمایش پس از تنظیم امن فضای ذخیره‌سازی)" : "رسیدی ثبت نشده"}</p>
+        <div class="actions">
+          <button class="approve" onclick="reviewMembershipPayment('${safe(p.id)}','approved')">تأیید پس از بررسی واریز</button>
+          <button class="reject" onclick="reviewMembershipPayment('${safe(p.id)}','rejected')">رد درخواست</button>
+        </div>
+      </div>
+    `).join("") : '<div class="empty">درخواست پرداخت در انتظار بررسی وجود ندارد.</div>';
+  }
+
   if (tab === "approved") {
     const items = adminStores.filter(s => s.status === "approved");
 
@@ -485,6 +513,30 @@ function showAdminTab(tab,button) {
         <span class="discount">تأییدشده</span>
       </div>
     `).join("") : '<div class="empty">هنوز فروشگاه تأییدشده‌ای وجود ندارد.</div>';
+  }
+}
+
+async function reviewMembershipPayment(id,status) {
+  const message = status === "approved"
+    ? "فقط اگر مبلغ واقعاً در حساب بانکی شهرپلاس نشسته است تأیید کن. با تأیید، عضویت یک‌ساله خودکار فعال می‌شود. آیا واریز واقعی را بررسی کرده‌ای؟"
+    : "آیا از رد این درخواست پرداخت مطمئن هستی؟";
+  if (!confirm(message)) return;
+  if (!adminUser) {
+    showMessage("adminMessage","نشست مدیریت معتبر نیست؛ دوباره وارد شو.",true);
+    return;
+  }
+  try {
+    const {error} = await client.from("membership_payments")
+      .update({status,reviewed_by:adminUser.id,reviewed_at:new Date().toISOString()})
+      .eq("id",id).eq("status","pending");
+    if (error) throw error;
+    await loadAdminData();
+    showMessage("adminMessage",status === "approved"
+      ? "پرداخت تأیید شد؛ عضویت یک‌ساله به‌صورت خودکار ایجاد می‌شود."
+      : "درخواست پرداخت رد شد.");
+  } catch (error) {
+    console.error(error);
+    showMessage("adminMessage","خطا در بررسی پرداخت: " + error.message,true);
   }
 }
 
