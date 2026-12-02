@@ -115,7 +115,7 @@ footer{background:#10382d;color:#dce8df;text-align:center;padding:25px 15px;font
 const SUPABASE_URL = "https://ppwwrdexukgwwkgevyra.supabase.co";
 
 // کلید عمومی sb_publishable_ خودت را اینجا قرار بده
-const SUPABASE_PUBLISHABLE_KEY = "کلید_عمومی_خودت_را_اینجا_قرار_بده";
+const SUPABASE_PUBLISHABLE_KEY = "const SUPABASE_PUBLISHABLE_KEY = "کلید_عمومی_خودت_را_اینجا_قرار_بده";";
 
 const categories = [
  {id:"food",name:"رستوران و کافه",icon:"🍔",desc:"پیشنهادهای خوشمزه"},
@@ -253,8 +253,10 @@ document.getElementById("storeList").addEventListener("click",function(event){
 
 async function loadStores(){
  try{
-
-  if(SUPABASE_PUBLISHABLE_KEY === "sb_publishable_"){
+if(
+ !SUPABASE_PUBLISHABLE_KEY ||
+ SUPABASE_PUBLISHABLE_KEY.includes("اینجا_قرار_بده")
+){
    setStatus("کلید عمومی Supabase هنوز وارد نشده است.");
    document.getElementById("storeList").innerHTML =
     `<div class="empty">برای فعال‌سازی سایت، کلید عمومی را در کد وارد کنید.</div>`;
@@ -313,7 +315,7 @@ async function loadStores(){
 
  }catch(error){
   console.error("ShahrPlus database error:",error);
-  setStatus("دریافت اطلاعات ناموفق بود. تنظیمات دیتابیس را بررسی کنید.");
+setStatus("خطای دیتابیس: " + (error.message || String(error)));
   document.getElementById("storeList").innerHTML =
    `<div class="empty">در حال حاضر امکان دریافت اطلاعات وجود ندارد.</div>`;
  }
