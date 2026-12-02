@@ -6,62 +6,70 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#10382d">
 <title>شهرپلاس | باشگاه تخفیف بشرویه</title>
-
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f5f7f4;color:#19352c;font-family:Tahoma,Arial,sans-serif;line-height:1.9}
 button,input{font-family:inherit}
-header{background:#10382d;color:white;padding:18px 20px;display:flex;justify-content:space-between;align-items:center}
+header{background:#10382d;color:white;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap}
 .logo{font-size:25px;font-weight:bold}
 .logo span{color:#dfc17b}
-header a{color:white;text-decoration:none;font-size:14px}
-.hero{background:linear-gradient(140deg,#10382d,#21634c);color:white;text-align:center;padding:65px 20px 55px}
-.hero h1{font-size:29px;line-height:1.8;margin:0 auto 12px;max-width:600px}
-.hero p{color:#dce9e1;font-size:15px}
-.btn{display:inline-block;background:#dfc17b;color:#18372d;text-decoration:none;border:0;border-radius:14px;padding:13px 25px;font-weight:bold;cursor:pointer;margin-top:12px}
-.container{max-width:950px;margin:auto;padding:28px 18px}
-.intro{text-align:center;margin-bottom:30px}
-.intro h2{font-size:23px}
+header a{color:white;text-decoration:none}
+.hero{background:linear-gradient(140deg,#10382d,#21634c);color:white;text-align:center;padding:55px 20px}
+.hero h1{font-size:28px;margin:0}
+.hero p{color:#dce9e1}
+.btn{display:inline-block;background:#dfc17b;color:#18372d;border:0;border-radius:12px;padding:12px 22px;font-weight:bold;cursor:pointer;margin-top:10px}
+.container{max-width:950px;margin:auto;padding:25px 18px}
+.intro{text-align:center}
 .muted{color:#78877f}
-h2.section-title{font-size:22px;margin:30px 0 15px}
-.search{width:100%;padding:15px;border:1px solid #dce4dd;border-radius:13px;font-size:15px;background:white;outline:none}
-.search:focus{border-color:#39785c}
+.section-title{font-size:22px;margin:30px 0 15px}
+.search,.field{width:100%;padding:13px;border:1px solid #dce4dd;border-radius:12px;font-size:14px;background:white;margin:6px 0 12px}
 .categories{display:grid;grid-template-columns:repeat(2,1fr);gap:13px}
-.category{background:white;border:1px solid #e1e8e2;border-radius:20px;padding:20px 10px;text-align:center;cursor:pointer;transition:.2s}
-.category:hover,.category.active{border-color:#367a58;background:#e8f2eb}
-.category .emoji{font-size:34px}
-.category h3{font-size:16px;margin:5px 0}
+.category{background:white;border:1px solid #e1e8e2;border-radius:18px;padding:18px 10px;text-align:center;cursor:pointer}
+.category.active{border-color:#367a58;background:#e8f2eb}
+.category .emoji{font-size:32px}
+.category h3{font-size:15px;margin:5px 0}
 .category p{font-size:12px;color:#87918b;margin:0}
-.filters{display:flex;gap:8px;overflow-x:auto;padding:5px 0 15px}
+.filters{display:flex;gap:8px;overflow-x:auto;padding:8px 0 15px}
 .filter{white-space:nowrap;border:1px solid #dce4dd;border-radius:30px;padding:8px 15px;background:white;color:#365044;cursor:pointer}
-.filter.active{background:#174d3a;color:white;border-color:#174d3a}
+.filter.active{background:#174d3a;color:white}
 .stores{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
-.store{background:white;border:1px solid #e2e8e2;border-radius:17px;padding:17px;min-width:0}
-.store .store-icon{font-size:32px}
+.store,.admin-item{background:white;border:1px solid #e2e8e2;border-radius:16px;padding:16px}
 .store h3{font-size:16px;margin:5px 0}
-.discount{display:inline-block;background:#e6f4e9;color:#21613b;padding:4px 10px;border-radius:9px;font-size:13px;font-weight:bold;margin:5px 0}
-.store p{font-size:12px;color:#78877f;margin:5px 0}
-.store button{width:100%;border:0;border-radius:10px;padding:10px;background:#174d3a;color:white;margin-top:10px;cursor:pointer}
-.empty{grid-column:1/-1;text-align:center;padding:30px;color:#7a8980;background:white;border-radius:15px}
+.discount{display:inline-block;background:#e6f4e9;color:#21613b;padding:4px 10px;border-radius:9px;font-size:13px;font-weight:bold}
+.store p,.admin-item p{font-size:13px;color:#78877f}
+.store button,.action{border:0;border-radius:10px;padding:10px;background:#174d3a;color:white;margin-top:10px;cursor:pointer}
+.empty{grid-column:1/-1;text-align:center;padding:25px;color:#7a8980;background:white;border-radius:15px}
 .notice{background:#e8f1e9;border-radius:20px;padding:23px;margin-top:35px}
-.notice h3{margin-top:0}
 footer{background:#10382d;color:#dce8df;text-align:center;padding:25px 15px;font-size:13px}
-.modal-bg{display:none;position:fixed;inset:0;background:#0009;z-index:5;align-items:center;justify-content:center;padding:18px}
-.modal{background:white;border-radius:20px;padding:23px;width:100%;max-width:420px;position:relative;max-height:85vh;overflow-y:auto}
-.modal h3{margin-top:0}
-.close{position:absolute;left:15px;top:10px;border:0;background:none;font-size:25px;cursor:pointer}
-.modal .btn{width:100%;text-align:center}
-.data-status{padding:12px 15px;border-radius:12px;margin:12px 0;text-align:center;font-size:13px;background:#e8f1e9;color:#315b43}
-.offer-item{border:1px solid #e1e8e2;border-radius:12px;padding:12px;margin:12px 0}
-@media(min-width:650px){.categories{grid-template-columns:repeat(3,1fr)}.stores{grid-template-columns:repeat(3,1fr)}}
+.data-status{padding:11px;border-radius:12px;margin:12px 0;text-align:center;font-size:13px;background:#e8f1e9;color:#315b43;overflow-wrap:anywhere}
+.modal-bg{display:none;position:fixed;inset:0;background:#0009;z-index:20;align-items:center;justify-content:center;padding:15px}
+.modal{background:white;border-radius:20px;padding:23px;width:100%;max-width:430px;max-height:90vh;overflow-y:auto;position:relative}
+.close{position:absolute;left:15px;top:8px;border:0;background:none;font-size:25px;cursor:pointer}
+#adminPanel{display:none}
+.admin-top{background:#10382d;color:white;padding:20px;border-radius:17px}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:15px 0}
+.stat{background:white;border:1px solid #e1e8e2;border-radius:14px;padding:13px;text-align:center}
+.stat strong{display:block;font-size:24px;color:#174d3a}
+.tabs{display:flex;gap:8px;overflow-x:auto;margin:18px 0}
+.tab{white-space:nowrap;border:1px solid #dce4dd;background:white;padding:10px 15px;border-radius:12px;cursor:pointer}
+.tab.active{background:#174d3a;color:white}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.actions button{border:0;border-radius:9px;padding:9px 13px;cursor:pointer}
+.approve{background:#dff2e4;color:#175a31}
+.reject,.logout{background:#fbe5e5;color:#9a2828}
+@media(min-width:650px){
+.categories{grid-template-columns:repeat(3,1fr)}
+.stores{grid-template-columns:repeat(3,1fr)}
+.stats{grid-template-columns:repeat(4,1fr)}
+}
 </style>
 </head>
-
 <body>
 
 <header>
   <div class="logo">شهر<span>+</span>پلاس</div>
   <a href="#stores">فروشگاه‌ها</a>
+  <button class="btn" onclick="openLogin()">ورود مدیر</button>
 </header>
 
 <section class="hero">
@@ -70,8 +78,7 @@ footer{background:#10382d;color:#dce8df;text-align:center;padding:25px 15px;font
   <a class="btn" href="#categories">مشاهده دسته‌بندی‌ها</a>
 </section>
 
-<main class="container">
-
+<main class="container" id="publicSite">
   <section class="intro">
     <h2>به شهرپلاس خوش آمدید</h2>
     <p class="muted">با عضویت در شهرپلاس، از پیشنهادها و تخفیف‌های کسب‌وکارهای طرف قرارداد بشرویه بهره‌مند شوید.</p>
@@ -82,8 +89,8 @@ footer{background:#10382d;color:#dce8df;text-align:center;padding:25px 15px;font
 
   <section id="stores">
     <h2 class="section-title">فروشگاه‌ها و پیشنهادها</h2>
-    <input class="search" id="search" placeholder="نام فروشگاه یا نوع خدمات را جست‌وجو کنید...">
-    <div id="dataStatus" class="data-status">در حال اتصال به شهرپلاس...</div>
+    <input class="search" id="search" placeholder="نام فروشگاه یا خدمات را جست‌وجو کنید...">
+    <div class="data-status" id="dataStatus">در حال اتصال...</div>
     <div class="filters" id="filters"></div>
     <div class="stores" id="storeList"></div>
   </section>
@@ -92,8 +99,31 @@ footer{background:#10382d;color:#dce8df;text-align:center;padding:25px 15px;font
     <h3>شهرپلاس؛ خرید بهتر در شهر خودمان</h3>
     <p>فروشگاه‌ها و پیشنهادهای تأییدشده مدیریت شهرپلاس در این قسمت معرفی می‌شوند.</p>
   </section>
-
 </main>
+
+<section class="container" id="adminPanel">
+  <div class="admin-top">
+    <h2>پنل مدیریت شهرپلاس</h2>
+    <p>مدیریت فروشگاه‌ها و تخفیف‌ها</p>
+    <button class="btn logout" onclick="logoutAdmin()">خروج از مدیریت</button>
+  </div>
+
+  <div class="stats">
+    <div class="stat">فروشگاه‌ها<strong id="totalStores">۰</strong></div>
+    <div class="stat">در انتظار بررسی<strong id="pendingStores">۰</strong></div>
+    <div class="stat">تخفیف‌ها<strong id="totalDiscounts">۰</strong></div>
+    <div class="stat">تخفیف‌های در انتظار<strong id="pendingDiscounts">۰</strong></div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="showAdminTab('stores',this)">درخواست فروشگاه‌ها</button>
+    <button class="tab" onclick="showAdminTab('discounts',this)">درخواست تخفیف‌ها</button>
+    <button class="tab" onclick="showAdminTab('approved',this)">فروشگاه‌های تأییدشده</button>
+  </div>
+
+  <div id="adminMessage" class="data-status">پنل مدیریت</div>
+  <div id="adminContent"></div>
+</section>
 
 <footer>
   <strong>شهرپلاس | باشگاه تخفیف بشرویه</strong>
@@ -101,229 +131,422 @@ footer{background:#10382d;color:#dce8df;text-align:center;padding:25px 15px;font
   <small>© تمامی حقوق برای شهرپلاس محفوظ است.</small>
 </footer>
 
-<div class="modal-bg" id="modal">
+<div class="modal-bg" id="loginModal">
   <div class="modal">
-    <button class="close" id="closeModal">×</button>
-    <div id="modalContent"></div>
+    <button class="close" onclick="closeLogin()">×</button>
+    <h3>ورود مدیر شهرپلاس</h3>
+    <p class="muted">ایمیل و رمز حساب مدیر را وارد کنید.</p>
+    <input class="field" id="adminEmail" type="email" placeholder="ایمیل مدیر">
+    <input class="field" id="adminPassword" type="password" placeholder="رمز عبور">
+    <button class="btn" style="width:100%" onclick="loginAdmin()">ورود به پنل مدیریت</button>
+    <div id="loginStatus" class="data-status"></div>
   </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
 <script>
-// تنظیمات اتصال به Supabase
 const SUPABASE_URL = "https://ppwwrdexukgwwkgevyra.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_wgUJe4lb8li66KOGoia2oA_7o83o1mf";
 
-const categories = [
- {id:"food",name:"رستوران و کافه",icon:"🍔",desc:"پیشنهادهای خوشمزه"},
- {id:"clothes",name:"پوشاک و کفش",icon:"👕",desc:"خرید به‌صرفه‌تر"},
- {id:"beauty",name:"زیبایی و آرایشگاه",icon:"💇",desc:"خدمات ویژه اعضا"},
- {id:"car",name:"خدمات خودرو",icon:"🚗",desc:"سرویس و نگهداری"},
- {id:"home",name:"لوازم منزل",icon:"🏠",desc:"پیشنهادهای منتخب"},
- {id:"daily",name:"خرید روزانه",icon:"🛒",desc:"تخفیف‌های کاربردی"}
-];
-
-const categoryIcons = {
- food:"🍔",
- clothes:"👕",
- beauty:"💇",
- car:"🚗",
- home:"🏠",
- daily:"🛒"
-};
-
-let stores = [];
-let activeCategory = "all";
-
 const client = window.supabase.createClient(
- SUPABASE_URL,
- SUPABASE_PUBLISHABLE_KEY
+  SUPABASE_URL,
+  SUPABASE_PUBLISHABLE_KEY
 );
 
-function escapeHTML(value){
- return String(value ?? "").replace(/[&<>"']/g,function(char){
-  return {
-   "&":"&amp;",
-   "<":"&lt;",
-   ">":"&gt;",
-   '"':"&quot;",
-   "'":"&#39;"
-  }[char];
- });
+const $ = id => document.getElementById(id);
+
+const categories = [
+  ["🛒","سوپرمارکت"],
+  ["🍔","رستوران و غذا"],
+  ["👕","پوشاک"],
+  ["💇","آرایش و زیبایی"],
+  ["🔧","خدمات فنی"],
+  ["🏥","سلامت و درمان"],
+  ["📚","آموزش"],
+  ["🏠","خانه و ساختمان"],
+  ["🚗","خدمات خودرو"]
+];
+
+let allStores = [];
+let allDiscounts = [];
+let activeCategory = "همه";
+let adminUser = null;
+let currentAdminTab = "stores";
+
+function safe(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  })[char]);
 }
 
-function setStatus(message){
- document.getElementById("dataStatus").textContent = message;
+function showMessage(id, message, isError = false) {
+  const el = $(id);
+  if (!el) return;
+  el.textContent = message;
+  el.style.background = isError ? "#fbe5e5" : "#e8f1e9";
+  el.style.color = isError ? "#9a2828" : "#315b43";
 }
 
-function renderCategories(){
- document.getElementById("categoriesGrid").innerHTML =
- categories.map(c=>`
-  <div class="category ${activeCategory===c.id?"active":""}" onclick="selectCategory('${c.id}')">
-   <div class="emoji">${c.icon}</div>
-   <h3>${c.name}</h3>
-   <p>${c.desc}</p>
-  </div>
- `).join("");
+function renderCategories() {
+  $("categoriesGrid").innerHTML = categories.map(item => `
+    <div class="category ${activeCategory === item[1] ? "active" : ""}"
+      onclick="selectCategory('${item[1]}')">
+      <div class="emoji">${item[0]}</div>
+      <h3>${item[1]}</h3>
+      <p>مشاهده پیشنهادها</p>
+    </div>
+  `).join("");
+
+  renderFilters();
 }
 
-function renderFilters(){
- document.getElementById("filters").innerHTML =
- `<button class="filter ${activeCategory==="all"?"active":""}" onclick="selectCategory('all')">همه</button>` +
- categories.map(c=>`
-  <button class="filter ${activeCategory===c.id?"active":""}" onclick="selectCategory('${c.id}')">${c.name}</button>
- `).join("");
+function renderFilters() {
+  const names = ["همه", ...categories.map(item => item[1])];
+  $("filters").innerHTML = names.map(name => `
+    <button class="filter ${activeCategory === name ? "active" : ""}"
+      onclick="selectCategory('${name}')">${name}</button>
+  `).join("");
 }
 
-function selectCategory(id){
- activeCategory = id;
- renderCategories();
- renderFilters();
- renderStores();
- document.getElementById("stores").scrollIntoView({behavior:"smooth"});
+function selectCategory(name) {
+  activeCategory = name;
+  renderCategories();
+  renderStores();
 }
 
-function renderStores(){
- const query = document.getElementById("search").value.trim().toLowerCase();
+function renderStores() {
+  const search = $("search").value.trim().toLowerCase();
 
- const filtered = stores.filter(s=>{
-  const matchesCategory = activeCategory==="all" || s.category===activeCategory;
-  const matchesQuery = (s.name+" "+s.description).toLowerCase().includes(query);
-  return matchesCategory && matchesQuery;
- });
+  const filtered = allStores.filter(store => {
+    const categoryMatch =
+      activeCategory === "همه" || store.category === activeCategory;
 
- document.getElementById("storeList").innerHTML = filtered.length
- ? filtered.map(s=>`
-  <article class="store">
-   <div class="store-icon">${categoryIcons[s.category]||"🏪"}</div>
-   <h3>${escapeHTML(s.name)}</h3>
-   <span class="discount">${s.offers.length ? escapeHTML(s.offers[0].discountLabel) : "بدون پیشنهاد فعال"}</span>
-   <p>${escapeHTML(s.description||"اطلاعات بیشتر به‌زودی ثبت می‌شود.")}</p>
-   <button type="button" data-store-id="${escapeHTML(s.id)}">مشاهده جزئیات</button>
-  </article>
- `).join("")
- : `<div class="empty">فروشگاهی با این مشخصات پیدا نشد.</div>`;
-}
+    const searchMatch =
+      !search ||
+      String(store.name || "").toLowerCase().includes(search) ||
+      String(store.category || "").toLowerCase().includes(search) ||
+      String(store.description || "").toLowerCase().includes(search);
 
-function showDetails(id){
- const s = stores.find(x=>x.id===id);
- if(!s)return;
-
- const offersHTML = s.offers.length
- ? s.offers.map(o=>`
-  <div class="offer-item">
-   <strong>${escapeHTML(o.title)}</strong>
-   <div class="discount">${escapeHTML(o.discountLabel)}</div>
-   <p>${escapeHTML(o.description||"توضیحی برای این پیشنهاد ثبت نشده است.")}</p>
-   ${o.minimum_purchase ? `<p>حداقل خرید: ${escapeHTML(Number(o.minimum_purchase).toLocaleString("fa-IR"))} تومان</p>` : ""}
-  </div>
- `).join("")
- : "<p class='muted'>این فروشگاه هنوز پیشنهاد تخفیف فعال و تأییدشده‌ای ندارد.</p>";
-
- document.getElementById("modalContent").innerHTML = `
-  <div style="font-size:40px">${categoryIcons[s.category]||"🏪"}</div>
-  <h3>${escapeHTML(s.name)}</h3>
-  <p>${escapeHTML(s.description||"")}</p>
-  ${s.address ? `<p><strong>نشانی:</strong> ${escapeHTML(s.address)}</p>` : ""}
-  <h4>پیشنهادهای تأییدشده</h4>
-  ${offersHTML}
- `;
-
- document.getElementById("modal").style.display = "flex";
-}
-
-function closeModal(){
- document.getElementById("modal").style.display = "none";
-}
-
-document.getElementById("search").addEventListener("input",renderStores);
-document.getElementById("closeModal").addEventListener("click",closeModal);
-
-document.getElementById("modal").addEventListener("click",function(event){
- if(event.target===this)closeModal();
-});
-
-document.getElementById("storeList").addEventListener("click",function(event){
- const button = event.target.closest("[data-store-id]");
- if(button)showDetails(button.dataset.storeId);
-});
-
-async function loadStores(){
- try{
-if(
- !SUPABASE_PUBLISHABLE_KEY ||
- SUPABASE_PUBLISHABLE_KEY.includes("اینجا_قرار_بده")
-){
-   setStatus("کلید عمومی Supabase هنوز وارد نشده است.");
-   document.getElementById("storeList").innerHTML =
-    `<div class="empty">برای فعال‌سازی سایت، کلید عمومی را در کد وارد کنید.</div>`;
-   return;
-  }
-
-  const [storesResult,discountsResult] = await Promise.all([
-   client.from("public_stores").select("id,name,category,city,address,description"),
-   client.from("public_discounts").select("id,store_id,title,description,discount_percent,minimum_purchase,valid_from,valid_until")
-  ]);
-
-  if(storesResult.error)throw storesResult.error;
-  if(discountsResult.error)throw discountsResult.error;
-
-  const today = new Date().toISOString().slice(0,10);
-  const offersByStore = new Map();
-
-  (discountsResult.data||[]).forEach(d=>{
-
-   if(d.valid_from && d.valid_from > today)return;
-   if(d.valid_until && d.valid_until < today)return;
-
-   if(!offersByStore.has(d.store_id)){
-    offersByStore.set(d.store_id,[]);
-   }
-
-   offersByStore.get(d.store_id).push({
-    id:d.id,
-    title:d.title||"پیشنهاد ویژه",
-    description:d.description||"",
-    minimum_purchase:d.minimum_purchase,
-    discountLabel:
-     d.discount_percent!==null && d.discount_percent!==undefined
-      ? `${d.discount_percent}٪ تخفیف`
-      : "پیشنهاد ویژه"
-   });
+    return categoryMatch && searchMatch;
   });
 
-  stores = (storesResult.data||[]).map(s=>({
-   id:s.id,
-   name:s.name,
-   category:s.category,
-   city:s.city,
-   address:s.address,
-   description:s.description||"",
-   offers:offersByStore.get(s.id)||[]
-  }));
-
-  renderStores();
-
-  if(stores.length){
-   setStatus(`اطلاعات ${stores.length.toLocaleString("fa-IR")} فروشگاه تأییدشده دریافت شد.`);
-  }else{
-   setStatus("هنوز فروشگاه تأییدشده‌ای برای نمایش ثبت نشده است.");
+  if (!filtered.length) {
+    $("storeList").innerHTML =
+      '<div class="empty">هنوز فروشگاه تأییدشده‌ای برای نمایش ثبت نشده است.</div>';
+    return;
   }
 
- }catch(error){
-  console.error("ShahrPlus database error:",error);
-setStatus("خطای دیتابیس: " + (error.message || String(error)));
-  document.getElementById("storeList").innerHTML =
-   `<div class="empty">در حال حاضر امکان دریافت اطلاعات وجود ندارد.</div>`;
- }
+  $("storeList").innerHTML = filtered.map(store => {
+    const discounts = allDiscounts.filter(d => d.store_id === store.id);
+    const best = discounts[0];
+
+    return `
+      <article class="store">
+        <span class="discount">${best ? safe(best.discount_percent) + "٪ تخفیف" : "عضو شهرپلاس"}</span>
+        <h3>${safe(store.name)}</h3>
+        <p>${safe(store.category)}</p>
+        <p>${safe(store.description || "برای آشنایی بیشتر جزئیات را ببینید.")}</p>
+        <button onclick="showStore('${safe(store.id)}')">مشاهده جزئیات</button>
+      </article>
+    `;
+  }).join("");
+}
+
+function showStore(id) {
+  const store = allStores.find(s => s.id === id);
+  if (!store) return;
+
+  const discounts = allDiscounts.filter(d => d.store_id === id);
+  const details = [
+    "نام فروشگاه: " + store.name,
+    "دسته‌بندی: " + (store.category || "ثبت نشده"),
+    "نشانی: " + (store.address || "ثبت نشده"),
+    "توضیحات: " + (store.description || "ثبت نشده"),
+    "",
+    "پیشنهادهای تخفیف:",
+    ...discounts.map(d => d.title + " - " + d.discount_percent + " درصد تخفیف")
+  ].join("\n");
+
+  alert(details);
+}
+
+async function loadPublicData() {
+  showMessage("dataStatus","در حال دریافت اطلاعات فروشگاه‌ها...");
+
+  try {
+    const [storesResult, discountsResult] = await Promise.all([
+      client.from("public_stores")
+        .select("id,name,category,city,address,description"),
+      client.from("public_discounts")
+        .select("id,store_id,title,description,discount_percent,minimum_purchase,valid_from,valid_until")
+    ]);
+
+    if (storesResult.error) throw storesResult.error;
+    if (discountsResult.error) throw discountsResult.error;
+
+    allStores = storesResult.data || [];
+    allDiscounts = discountsResult.data || [];
+
+    renderStores();
+
+    showMessage(
+      "dataStatus",
+      allStores.length
+        ? "اطلاعات فروشگاه‌ها با موفقیت دریافت شد."
+        : "اتصال برقرار است؛ هنوز فروشگاه تأییدشده‌ای ثبت نشده است."
+    );
+  } catch (error) {
+    console.error(error);
+    showMessage("dataStatus","خطای دریافت اطلاعات: " + error.message,true);
+    $("storeList").innerHTML =
+      '<div class="empty">دریافت اطلاعات با مشکل روبه‌رو شد.</div>';
+  }
+}
+
+$("search").addEventListener("input",renderStores);
+
+function openLogin() {
+  $("loginModal").style.display = "flex";
+  $("loginStatus").textContent = "";
+}
+
+function closeLogin() {
+  $("loginModal").style.display = "none";
+}
+
+async function loginAdmin() {
+  const email = $("adminEmail").value.trim();
+  const password = $("adminPassword").value;
+
+  if (!email || !password) {
+    showMessage("loginStatus","ایمیل و رمز عبور را وارد کنید.",true);
+    return;
+  }
+
+  showMessage("loginStatus","در حال بررسی اطلاعات...");
+
+  try {
+    const {data,error} = await client.auth.signInWithPassword({
+      email,password
+    });
+    if (error) throw error;
+
+    const {data:profile,error:profileError} = await client
+      .from("profiles")
+      .select("id,role,full_name")
+      .eq("id",data.user.id)
+      .single();
+
+    if (profileError) throw profileError;
+
+    if (profile.role !== "admin") {
+      await client.auth.signOut();
+      throw new Error("این حساب دسترسی مدیریت ندارد.");
+    }
+
+    adminUser = data.user;
+    closeLogin();
+    $("publicSite").style.display = "none";
+    $("adminPanel").style.display = "block";
+    await loadAdminData();
+
+  } catch (error) {
+    console.error(error);
+    showMessage("loginStatus","خطا: " + error.message,true);
+  }
+}
+
+async function logoutAdmin() {
+  await client.auth.signOut();
+  adminUser = null;
+  $("adminPanel").style.display = "none";
+  $("publicSite").style.display = "block";
+  $("adminEmail").value = "";
+  $("adminPassword").value = "";
+}
+
+async function loadAdminData() {
+  showMessage("adminMessage","در حال دریافت اطلاعات مدیریت...");
+
+  try {
+    const [storesResult,discountsResult] = await Promise.all([
+      client.from("stores")
+        .select("id,name,category,city,address,phone,description,status"),
+      client.from("discounts")
+        .select("id,store_id,title,description,discount_percent,minimum_purchase,status")
+    ]);
+
+    if (storesResult.error) throw storesResult.error;
+    if (discountsResult.error) throw discountsResult.error;
+
+    allStores = storesResult.data || [];
+    allDiscounts = discountsResult.data || [];
+
+    $("totalStores").textContent = allStores.length;
+    $("pendingStores").textContent =
+      allStores.filter(s => s.status === "pending").length;
+    $("totalDiscounts").textContent = allDiscounts.length;
+    $("pendingDiscounts").textContent =
+      allDiscounts.filter(d => d.status === "pending").length;
+
+    showAdminTab(currentAdminTab);
+    showMessage("adminMessage","اطلاعات مدیریت دریافت شد.");
+
+  } catch (error) {
+    console.error(error);
+    showMessage("adminMessage","خطا در دریافت اطلاعات: " + error.message,true);
+  }
+}
+
+function showAdminTab(tab,button) {
+  currentAdminTab = tab;
+
+  document.querySelectorAll(".tab").forEach(item => {
+    item.classList.remove("active");
+  });
+
+  if (button) {
+    button.classList.add("active");
+  } else {
+    const index = {stores:0,discounts:1,approved:2}[tab];
+    document.querySelectorAll(".tab")[index]?.classList.add("active");
+  }
+
+  const content = $("adminContent");
+
+  if (tab === "stores") {
+    const items = allStores.filter(s => s.status === "pending");
+
+    content.innerHTML = items.length ? items.map(s => `
+      <div class="admin-item">
+        <h3>${safe(s.name)}</h3>
+        <p>دسته‌بندی: ${safe(s.category)}</p>
+        <p>شهر: ${safe(s.city)}</p>
+        <p>نشانی: ${safe(s.address)}</p>
+        <p>تلفن: ${safe(s.phone)}</p>
+        <p>${safe(s.description)}</p>
+        <div class="actions">
+          <button class="approve" onclick="changeStoreStatus('${safe(s.id)}','approved')">تأیید فروشگاه</button>
+          <button class="reject" onclick="changeStoreStatus('${safe(s.id)}','rejected')">رد درخواست</button>
+        </div>
+      </div>
+    `).join("") : '<div class="empty">درخواست فروشگاه جدیدی وجود ندارد.</div>';
+  }
+
+  if (tab === "discounts") {
+    const items = allDiscounts.filter(d => d.status === "pending");
+
+    content.innerHTML = items.length ? items.map(d => {
+      const store = allStores.find(s => s.id === d.store_id);
+      return `
+        <div class="admin-item">
+          <h3>${safe(d.title)}</h3>
+          <p>فروشگاه: ${safe(store?.name || "نامشخص")}</p>
+          <p>درصد تخفیف پیشنهادی: ${safe(d.discount_percent)}٪</p>
+          <p>توضیحات: ${safe(d.description)}</p>
+          <p>حداقل خرید: ${safe(d.minimum_purchase ?? "ندارد")}</p>
+          <div class="actions">
+            <button class="approve" onclick="changeDiscountStatus('${safe(d.id)}','approved')">تأیید تخفیف</button>
+            <button class="reject" onclick="changeDiscountStatus('${safe(d.id)}','rejected')">رد تخفیف</button>
+          </div>
+        </div>
+      `;
+    }).join("") : '<div class="empty">درخواست تخفیف جدیدی وجود ندارد.</div>';
+  }
+
+  if (tab === "approved") {
+    const items = allStores.filter(s => s.status === "approved");
+
+    content.innerHTML = items.length ? items.map(s => `
+      <div class="admin-item">
+        <h3>${safe(s.name)}</h3>
+        <p>${safe(s.category)} | ${safe(s.city)}</p>
+        <p>${safe(s.address)}</p>
+        <span class="discount">تأییدشده</span>
+      </div>
+    `).join("") : '<div class="empty">هنوز فروشگاه تأییدشده‌ای وجود ندارد.</div>';
+  }
+}
+
+async function changeStoreStatus(id,status) {
+  const message = status === "approved"
+    ? "آیا از تأیید این فروشگاه مطمئن هستید؟"
+    : "آیا از رد این درخواست مطمئن هستید؟";
+
+  if (!confirm(message)) return;
+
+  try {
+    const {error} = await client
+      .from("stores")
+      .update({status})
+      .eq("id",id);
+
+    if (error) throw error;
+
+    await loadAdminData();
+    await loadPublicData();
+    showMessage("adminMessage","وضعیت فروشگاه تغییر کرد.");
+
+  } catch (error) {
+    console.error(error);
+    showMessage("adminMessage","خطا: " + error.message,true);
+  }
+}
+
+async function changeDiscountStatus(id,status) {
+  const message = status === "approved"
+    ? "آیا از تأیید این تخفیف مطمئن هستید؟"
+    : "آیا از رد این تخفیف مطمئن هستید؟";
+
+  if (!confirm(message)) return;
+
+  try {
+    const {error} = await client
+      .from("discounts")
+      .update({status})
+      .eq("id",id);
+
+    if (error) throw error;
+
+    await loadAdminData();
+    await loadPublicData();
+    showMessage("adminMessage","وضعیت تخفیف تغییر کرد.");
+
+  } catch (error) {
+    console.error(error);
+    showMessage("adminMessage","خطا: " + error.message,true);
+  }
+}
+
+async function restoreAdminSession() {
+  try {
+    const {data,error} = await client.auth.getSession();
+    if (error) throw error;
+    if (!data.session) return;
+
+    const user = data.session.user;
+
+    const {data:profile,error:profileError} = await client
+      .from("profiles")
+      .select("role")
+      .eq("id",user.id)
+      .single();
+
+    if (profileError || profile?.role !== "admin") return;
+
+    adminUser = user;
+    $("publicSite").style.display = "none";
+    $("adminPanel").style.display = "block";
+    await loadAdminData();
+
+  } catch (error) {
+    console.error(error);
+  }
 }
 
 renderCategories();
-renderFilters();
-renderStores();
-loadStores();
-
+loadPublicData();
+restoreAdminSession();
 </script>
 </body>
 </html>
