@@ -169,6 +169,8 @@ const categories = [
 
 let allStores = [];
 let allDiscounts = [];
+let adminStores = [];
+let adminDiscounts = [];
 let activeCategory = "همه";
 let adminUser = null;
 let currentAdminTab = "stores";
@@ -397,15 +399,15 @@ async function loadAdminData() {
     if (storesResult.error) throw storesResult.error;
     if (discountsResult.error) throw discountsResult.error;
 
-    allStores = storesResult.data || [];
-    allDiscounts = discountsResult.data || [];
+    adminStores = storesResult.data || [];
+    adminDiscounts = discountsResult.data || [];
 
-    $("totalStores").textContent = allStores.length;
+    $("totalStores").textContent = adminStores.length;
     $("pendingStores").textContent =
-      allStores.filter(s => s.status === "pending").length;
-    $("totalDiscounts").textContent = allDiscounts.length;
+      adminStores.filter(s => s.status === "pending").length;
+    $("totalDiscounts").textContent = adminDiscounts.length;
     $("pendingDiscounts").textContent =
-      allDiscounts.filter(d => d.status === "pending").length;
+      adminDiscounts.filter(d => d.status === "pending").length;
 
     showAdminTab(currentAdminTab);
     showMessage("adminMessage","اطلاعات مدیریت دریافت شد.");
@@ -433,7 +435,7 @@ function showAdminTab(tab,button) {
   const content = $("adminContent");
 
   if (tab === "stores") {
-    const items = allStores.filter(s => s.status === "pending");
+    const items = adminStores.filter(s => s.status === "pending");
 
     content.innerHTML = items.length ? items.map(s => `
       <div class="admin-item">
@@ -452,10 +454,10 @@ function showAdminTab(tab,button) {
   }
 
   if (tab === "discounts") {
-    const items = allDiscounts.filter(d => d.status === "pending");
+    const items = adminDiscounts.filter(d => d.status === "pending");
 
     content.innerHTML = items.length ? items.map(d => {
-      const store = allStores.find(s => s.id === d.store_id);
+      const store = adminStores.find(s => s.id === d.store_id);
       return `
         <div class="admin-item">
           <h3>${safe(d.title)}</h3>
@@ -473,7 +475,7 @@ function showAdminTab(tab,button) {
   }
 
   if (tab === "approved") {
-    const items = allStores.filter(s => s.status === "approved");
+    const items = adminStores.filter(s => s.status === "approved");
 
     content.innerHTML = items.length ? items.map(s => `
       <div class="admin-item">
