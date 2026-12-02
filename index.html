@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#10382d">
 <title>شهرپلاس | باشگاه تخفیف بشرویه</title>
+
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f5f7f4;color:#19352c;font-family:Tahoma,Arial,sans-serif;line-height:1.9}
@@ -46,13 +47,16 @@ h2.section-title{font-size:22px;margin:30px 0 15px}
 .notice h3{margin-top:0}
 footer{background:#10382d;color:#dce8df;text-align:center;padding:25px 15px;font-size:13px}
 .modal-bg{display:none;position:fixed;inset:0;background:#0009;z-index:5;align-items:center;justify-content:center;padding:18px}
-.modal{background:white;border-radius:20px;padding:23px;width:100%;max-width:420px;position:relative}
+.modal{background:white;border-radius:20px;padding:23px;width:100%;max-width:420px;position:relative;max-height:85vh;overflow-y:auto}
 .modal h3{margin-top:0}
 .close{position:absolute;left:15px;top:10px;border:0;background:none;font-size:25px;cursor:pointer}
 .modal .btn{width:100%;text-align:center}
+.data-status{padding:12px 15px;border-radius:12px;margin:12px 0;text-align:center;font-size:13px;background:#e8f1e9;color:#315b43}
+.offer-item{border:1px solid #e1e8e2;border-radius:12px;padding:12px;margin:12px 0}
 @media(min-width:650px){.categories{grid-template-columns:repeat(3,1fr)}.stores{grid-template-columns:repeat(3,1fr)}}
 </style>
 </head>
+
 <body>
 
 <header>
@@ -67,6 +71,7 @@ footer{background:#10382d;color:#dce8df;text-align:center;padding:25px 15px;font
 </section>
 
 <main class="container">
+
   <section class="intro">
     <h2>به شهرپلاس خوش آمدید</h2>
     <p class="muted">با عضویت در شهرپلاس، از پیشنهادها و تخفیف‌های کسب‌وکارهای طرف قرارداد بشرویه بهره‌مند شوید.</p>
@@ -77,15 +82,17 @@ footer{background:#10382d;color:#dce8df;text-align:center;padding:25px 15px;font
 
   <section id="stores">
     <h2 class="section-title">فروشگاه‌ها و پیشنهادها</h2>
-    <input class="search" id="search" placeholder="نام فروشگاه یا نوع خدمات را جست‌وجو کنید..." oninput="renderStores()">
+    <input class="search" id="search" placeholder="نام فروشگاه یا نوع خدمات را جست‌وجو کنید...">
+    <div id="dataStatus" class="data-status">در حال اتصال به شهرپلاس...</div>
     <div class="filters" id="filters"></div>
     <div class="stores" id="storeList"></div>
   </section>
 
   <section class="notice">
-    <h3>به‌زودی در بشرویه</h3>
-    <p>فهرست فروشگاه‌های همکار و پیشنهادهای واقعی شهرپلاس در این قسمت قرار می‌گیرد. منتظر معرفی کسب‌وکارهای شهر خود باشید.</p>
+    <h3>شهرپلاس؛ خرید بهتر در شهر خودمان</h3>
+    <p>فروشگاه‌ها و پیشنهادهای تأییدشده مدیریت شهرپلاس در این قسمت معرفی می‌شوند.</p>
   </section>
+
 </main>
 
 <footer>
@@ -94,15 +101,23 @@ footer{background:#10382d;color:#dce8df;text-align:center;padding:25px 15px;font
   <small>© تمامی حقوق برای شهرپلاس محفوظ است.</small>
 </footer>
 
-<div class="modal-bg" id="modal" onclick="if(event.target===this)closeModal()">
+<div class="modal-bg" id="modal">
   <div class="modal">
-    <button class="close" onclick="closeModal()">×</button>
+    <button class="close" id="closeModal">×</button>
     <div id="modalContent"></div>
   </div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <script>
-const categories=[
+// تنظیمات اتصال به Supabase
+const SUPABASE_URL = "https://ppwwrdexukgwwkgevyra.supabase.co";
+
+// کلید عمومی sb_publishable_ خودت را اینجا قرار بده
+const SUPABASE_PUBLISHABLE_KEY = "کلید_عمومی_خودت_را_اینجا_قرار_بده";
+
+const categories = [
  {id:"food",name:"رستوران و کافه",icon:"🍔",desc:"پیشنهادهای خوشمزه"},
  {id:"clothes",name:"پوشاک و کفش",icon:"👕",desc:"خرید به‌صرفه‌تر"},
  {id:"beauty",name:"زیبایی و آرایشگاه",icon:"💇",desc:"خدمات ویژه اعضا"},
@@ -111,73 +126,204 @@ const categories=[
  {id:"daily",name:"خرید روزانه",icon:"🛒",desc:"تخفیف‌های کاربردی"}
 ];
 
-// این اطلاعات صرفاً نمونه آزمایشی هستند؛
- // قبل از انتشار عمومی، با فروشگاه‌های واقعی و تخفیف‌های تأییدشده جایگزین شوند.
-const stores=[
- {name:"نمونه رستوران",category:"food",icon:"🍔",discount:"پیشنهاد نمونه",description:"نمونه نمایشی برای تست سایت؛ تخفیف واقعی هنوز ثبت نشده است.",terms:"این مورد نمونه است و اعتبار خرید ندارد.",phone:""},
- {name:"نمونه پوشاک",category:"clothes",icon:"👕",discount:"پیشنهاد نمونه",description:"نمونه نمایشی فروشگاه پوشاک شهرپلاس.",terms:"این مورد نمونه است و اعتبار خرید ندارد.",phone:""},
- {name:"نمونه آرایشگاه",category:"beauty",icon:"💇",discount:"پیشنهاد نمونه",description:"نمونه نمایشی خدمات زیبایی.",terms:"این مورد نمونه است و اعتبار خرید ندارد.",phone:""},
- {name:"نمونه خدمات خودرو",category:"car",icon:"🚗",discount:"پیشنهاد نمونه",description:"نمونه نمایشی خدمات خودرو.",terms:"این مورد نمونه است و اعتبار خرید ندارد.",phone:""},
- {name:"نمونه لوازم منزل",category:"home",icon:"🏠",discount:"پیشنهاد نمونه",description:"نمونه نمایشی فروشگاه لوازم منزل.",terms:"این مورد نمونه است و اعتبار خرید ندارد.",phone:""},
- {name:"نمونه خرید روزانه",category:"daily",icon:"🛒",discount:"پیشنهاد نمونه",description:"نمونه نمایشی خرید روزانه.",terms:"این مورد نمونه است و اعتبار خرید ندارد.",phone:""}
-];
+const categoryIcons = {
+ food:"🍔",
+ clothes:"👕",
+ beauty:"💇",
+ car:"🚗",
+ home:"🏠",
+ daily:"🛒"
+};
 
-let activeCategory="all";
+let stores = [];
+let activeCategory = "all";
+
+const client = window.supabase.createClient(
+ SUPABASE_URL,
+ SUPABASE_PUBLISHABLE_KEY
+);
+
+function escapeHTML(value){
+ return String(value ?? "").replace(/[&<>"']/g,function(char){
+  return {
+   "&":"&amp;",
+   "<":"&lt;",
+   ">":"&gt;",
+   '"':"&quot;",
+   "'":"&#39;"
+  }[char];
+ });
+}
+
+function setStatus(message){
+ document.getElementById("dataStatus").textContent = message;
+}
 
 function renderCategories(){
- document.getElementById("categoriesGrid").innerHTML=categories.map(c=>`
- <div class="category" onclick="selectCategory('${c.id}')">
- <div class="emoji">${c.icon}</div><h3>${c.name}</h3><p>${c.desc}</p>
- </div>`).join("");
+ document.getElementById("categoriesGrid").innerHTML =
+ categories.map(c=>`
+  <div class="category ${activeCategory===c.id?"active":""}" onclick="selectCategory('${c.id}')">
+   <div class="emoji">${c.icon}</div>
+   <h3>${c.name}</h3>
+   <p>${c.desc}</p>
+  </div>
+ `).join("");
 }
 
 function renderFilters(){
- document.getElementById("filters").innerHTML=
- `<button class="filter ${activeCategory==="all"?"active":""}" onclick="selectCategory('all')">همه</button>`+
- categories.map(c=>`<button class="filter ${activeCategory===c.id?"active":""}" onclick="selectCategory('${c.id}')">${c.name}</button>`).join("");
+ document.getElementById("filters").innerHTML =
+ `<button class="filter ${activeCategory==="all"?"active":""}" onclick="selectCategory('all')">همه</button>` +
+ categories.map(c=>`
+  <button class="filter ${activeCategory===c.id?"active":""}" onclick="selectCategory('${c.id}')">${c.name}</button>
+ `).join("");
 }
 
 function selectCategory(id){
- activeCategory=id;
+ activeCategory = id;
+ renderCategories();
  renderFilters();
  renderStores();
  document.getElementById("stores").scrollIntoView({behavior:"smooth"});
 }
 
 function renderStores(){
- const query=document.getElementById("search").value.trim().toLowerCase();
- const filtered=stores.filter(s=>{
- const matchesCategory=activeCategory==="all"||s.category===activeCategory;
- const matchesQuery=(s.name+" "+s.description).toLowerCase().includes(query);
- return matchesCategory&&matchesQuery;
+ const query = document.getElementById("search").value.trim().toLowerCase();
+
+ const filtered = stores.filter(s=>{
+  const matchesCategory = activeCategory==="all" || s.category===activeCategory;
+  const matchesQuery = (s.name+" "+s.description).toLowerCase().includes(query);
+  return matchesCategory && matchesQuery;
  });
- document.getElementById("storeList").innerHTML=filtered.length?filtered.map(s=>`
- <article class="store">
- <div class="store-icon">${s.icon}</div>
- <h3>${s.name}</h3>
- <span class="discount">${s.discount}</span>
- <p>${s.description}</p>
- <button onclick="showDetails('${s.name.replace(/'/g,"")}')">مشاهده جزئیات</button>
- </article>`).join(""):`<div class="empty">فروشگاهی با این مشخصات پیدا نشد.</div>`;
+
+ document.getElementById("storeList").innerHTML = filtered.length
+ ? filtered.map(s=>`
+  <article class="store">
+   <div class="store-icon">${categoryIcons[s.category]||"🏪"}</div>
+   <h3>${escapeHTML(s.name)}</h3>
+   <span class="discount">${s.offers.length ? escapeHTML(s.offers[0].discountLabel) : "بدون پیشنهاد فعال"}</span>
+   <p>${escapeHTML(s.description||"اطلاعات بیشتر به‌زودی ثبت می‌شود.")}</p>
+   <button type="button" data-store-id="${escapeHTML(s.id)}">مشاهده جزئیات</button>
+  </article>
+ `).join("")
+ : `<div class="empty">فروشگاهی با این مشخصات پیدا نشد.</div>`;
 }
 
-function showDetails(name){
- const s=stores.find(x=>x.name===name);
+function showDetails(id){
+ const s = stores.find(x=>x.id===id);
  if(!s)return;
- document.getElementById("modalContent").innerHTML=`
- <div style="font-size:40px">${s.icon}</div>
- <h3>${s.name}</h3>
- <div class="discount">${s.discount}</div>
- <p>${s.description}</p>
- <p><strong>شرایط استفاده:</strong><br>${s.terms}</p>
- ${s.phone?`<a class="btn" href="tel:${s.phone}">تماس با فروشگاه</a>`:"<p class='muted'>اطلاعات تماس هنوز ثبت نشده است.</p>"}`;
- document.getElementById("modal").style.display="flex";
+
+ const offersHTML = s.offers.length
+ ? s.offers.map(o=>`
+  <div class="offer-item">
+   <strong>${escapeHTML(o.title)}</strong>
+   <div class="discount">${escapeHTML(o.discountLabel)}</div>
+   <p>${escapeHTML(o.description||"توضیحی برای این پیشنهاد ثبت نشده است.")}</p>
+   ${o.minimum_purchase ? `<p>حداقل خرید: ${escapeHTML(Number(o.minimum_purchase).toLocaleString("fa-IR"))} تومان</p>` : ""}
+  </div>
+ `).join("")
+ : "<p class='muted'>این فروشگاه هنوز پیشنهاد تخفیف فعال و تأییدشده‌ای ندارد.</p>";
+
+ document.getElementById("modalContent").innerHTML = `
+  <div style="font-size:40px">${categoryIcons[s.category]||"🏪"}</div>
+  <h3>${escapeHTML(s.name)}</h3>
+  <p>${escapeHTML(s.description||"")}</p>
+  ${s.address ? `<p><strong>نشانی:</strong> ${escapeHTML(s.address)}</p>` : ""}
+  <h4>پیشنهادهای تأییدشده</h4>
+  ${offersHTML}
+ `;
+
+ document.getElementById("modal").style.display = "flex";
 }
-function closeModal(){document.getElementById("modal").style.display="none"}
+
+function closeModal(){
+ document.getElementById("modal").style.display = "none";
+}
+
+document.getElementById("search").addEventListener("input",renderStores);
+document.getElementById("closeModal").addEventListener("click",closeModal);
+
+document.getElementById("modal").addEventListener("click",function(event){
+ if(event.target===this)closeModal();
+});
+
+document.getElementById("storeList").addEventListener("click",function(event){
+ const button = event.target.closest("[data-store-id]");
+ if(button)showDetails(button.dataset.storeId);
+});
+
+async function loadStores(){
+ try{
+
+  if(SUPABASE_PUBLISHABLE_KEY === "sb_publishable_"){
+   setStatus("کلید عمومی Supabase هنوز وارد نشده است.");
+   document.getElementById("storeList").innerHTML =
+    `<div class="empty">برای فعال‌سازی سایت، کلید عمومی را در کد وارد کنید.</div>`;
+   return;
+  }
+
+  const [storesResult,discountsResult] = await Promise.all([
+   client.from("public_stores").select("id,name,category,city,address,description"),
+   client.from("public_discounts").select("id,store_id,title,description,discount_percent,minimum_purchase,valid_from,valid_until")
+  ]);
+
+  if(storesResult.error)throw storesResult.error;
+  if(discountsResult.error)throw discountsResult.error;
+
+  const today = new Date().toISOString().slice(0,10);
+  const offersByStore = new Map();
+
+  (discountsResult.data||[]).forEach(d=>{
+
+   if(d.valid_from && d.valid_from > today)return;
+   if(d.valid_until && d.valid_until < today)return;
+
+   if(!offersByStore.has(d.store_id)){
+    offersByStore.set(d.store_id,[]);
+   }
+
+   offersByStore.get(d.store_id).push({
+    id:d.id,
+    title:d.title||"پیشنهاد ویژه",
+    description:d.description||"",
+    minimum_purchase:d.minimum_purchase,
+    discountLabel:
+     d.discount_percent!==null && d.discount_percent!==undefined
+      ? `${d.discount_percent}٪ تخفیف`
+      : "پیشنهاد ویژه"
+   });
+  });
+
+  stores = (storesResult.data||[]).map(s=>({
+   id:s.id,
+   name:s.name,
+   category:s.category,
+   city:s.city,
+   address:s.address,
+   description:s.description||"",
+   offers:offersByStore.get(s.id)||[]
+  }));
+
+  renderStores();
+
+  if(stores.length){
+   setStatus(`اطلاعات ${stores.length.toLocaleString("fa-IR")} فروشگاه تأییدشده دریافت شد.`);
+  }else{
+   setStatus("هنوز فروشگاه تأییدشده‌ای برای نمایش ثبت نشده است.");
+  }
+
+ }catch(error){
+  console.error("ShahrPlus database error:",error);
+  setStatus("دریافت اطلاعات ناموفق بود. تنظیمات دیتابیس را بررسی کنید.");
+  document.getElementById("storeList").innerHTML =
+   `<div class="empty">در حال حاضر امکان دریافت اطلاعات وجود ندارد.</div>`;
+ }
+}
 
 renderCategories();
 renderFilters();
 renderStores();
+loadStores();
+
 </script>
 </body>
 </html>
