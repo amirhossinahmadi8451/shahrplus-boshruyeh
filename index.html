@@ -4,69 +4,180 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#102d25">
+<meta name="theme-color" content="#10382d">
 <title>شهرپلاس | باشگاه تخفیف بشرویه</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:Tahoma,Arial,sans-serif;background:#f5f7f5;color:#20352d;line-height:1.9}
-header{background:#102d25;color:white;padding:22px 18px}
-nav{display:flex;justify-content:space-between;align-items:center;max-width:850px;margin:auto}
+body{margin:0;background:#f5f7f4;color:#19352c;font-family:Tahoma,Arial,sans-serif;line-height:1.9}
+button,input{font-family:inherit}
+header{background:#10382d;color:white;padding:18px 20px;display:flex;justify-content:space-between;align-items:center}
 .logo{font-size:25px;font-weight:bold}
-.logo span{color:#d7bd78}
-nav a{color:white;text-decoration:none;font-size:13px}
-.hero{background:linear-gradient(140deg,#102d25,#28634b);color:white;padding:48px 22px;text-align:center}
-.hero h1{font-size:29px;margin:0 0 12px}
-.hero p{color:#e0e9e2;font-size:15px}
-.btn{display:inline-block;background:#d7bd78;color:#182b22;padding:11px 24px;border-radius:12px;text-decoration:none;font-weight:bold;margin-top:14px}
-.container{max-width:850px;margin:auto;padding:25px 17px}
-h2{font-size:21px}
-.intro{text-align:center;margin-bottom:28px}
-.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:13px}
-.card{background:white;border:1px solid #e5ebe6;border-radius:15px;padding:17px;text-align:center}
-.emoji{font-size:30px}
-.card h3{margin:7px 0;font-size:16px}
-.card p{font-size:13px;color:#64756b;margin:0}
-.note{background:#e8f1e9;padding:18px;border-radius:14px;margin-top:25px}
-footer{text-align:center;background:#102d25;color:#dce8df;padding:24px;font-size:13px}
-@media(min-width:600px){.hero h1{font-size:38px}.cards{grid-template-columns:repeat(3,1fr)}}
+.logo span{color:#dfc17b}
+header a{color:white;text-decoration:none;font-size:14px}
+.hero{background:linear-gradient(140deg,#10382d,#21634c);color:white;text-align:center;padding:65px 20px 55px}
+.hero h1{font-size:29px;line-height:1.8;margin:0 auto 12px;max-width:600px}
+.hero p{color:#dce9e1;font-size:15px}
+.btn{display:inline-block;background:#dfc17b;color:#18372d;text-decoration:none;border:0;border-radius:14px;padding:13px 25px;font-weight:bold;cursor:pointer;margin-top:12px}
+.container{max-width:950px;margin:auto;padding:28px 18px}
+.intro{text-align:center;margin-bottom:30px}
+.intro h2{font-size:23px}
+.muted{color:#78877f}
+h2.section-title{font-size:22px;margin:30px 0 15px}
+.search{width:100%;padding:15px;border:1px solid #dce4dd;border-radius:13px;font-size:15px;background:white;outline:none}
+.search:focus{border-color:#39785c}
+.categories{display:grid;grid-template-columns:repeat(2,1fr);gap:13px}
+.category{background:white;border:1px solid #e1e8e2;border-radius:20px;padding:20px 10px;text-align:center;cursor:pointer;transition:.2s}
+.category:hover,.category.active{border-color:#367a58;background:#e8f2eb}
+.category .emoji{font-size:34px}
+.category h3{font-size:16px;margin:5px 0}
+.category p{font-size:12px;color:#87918b;margin:0}
+.filters{display:flex;gap:8px;overflow-x:auto;padding:5px 0 15px}
+.filter{white-space:nowrap;border:1px solid #dce4dd;border-radius:30px;padding:8px 15px;background:white;color:#365044;cursor:pointer}
+.filter.active{background:#174d3a;color:white;border-color:#174d3a}
+.stores{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.store{background:white;border:1px solid #e2e8e2;border-radius:17px;padding:17px;min-width:0}
+.store .store-icon{font-size:32px}
+.store h3{font-size:16px;margin:5px 0}
+.discount{display:inline-block;background:#e6f4e9;color:#21613b;padding:4px 10px;border-radius:9px;font-size:13px;font-weight:bold;margin:5px 0}
+.store p{font-size:12px;color:#78877f;margin:5px 0}
+.store button{width:100%;border:0;border-radius:10px;padding:10px;background:#174d3a;color:white;margin-top:10px;cursor:pointer}
+.empty{grid-column:1/-1;text-align:center;padding:30px;color:#7a8980;background:white;border-radius:15px}
+.notice{background:#e8f1e9;border-radius:20px;padding:23px;margin-top:35px}
+.notice h3{margin-top:0}
+footer{background:#10382d;color:#dce8df;text-align:center;padding:25px 15px;font-size:13px}
+.modal-bg{display:none;position:fixed;inset:0;background:#0009;z-index:5;align-items:center;justify-content:center;padding:18px}
+.modal{background:white;border-radius:20px;padding:23px;width:100%;max-width:420px;position:relative}
+.modal h3{margin-top:0}
+.close{position:absolute;left:15px;top:10px;border:0;background:none;font-size:25px;cursor:pointer}
+.modal .btn{width:100%;text-align:center}
+@media(min-width:650px){.categories{grid-template-columns:repeat(3,1fr)}.stores{grid-template-columns:repeat(3,1fr)}}
 </style>
 </head>
 <body>
+
 <header>
-<nav>
-<div class="logo">شهر<span>+</span>پلاس</div>
-<a href="#stores">فروشگاه‌ها</a>
-</nav>
+  <div class="logo">شهر<span>+</span>پلاس</div>
+  <a href="#stores">فروشگاه‌ها</a>
 </header>
+
 <section class="hero">
-<h1>بیشتر خرید کن، هوشمندانه‌تر هزینه کن!</h1>
-<p>باشگاه عضویت و تخفیف شهروندان بشرویه</p>
-<a class="btn" href="#stores">مشاهده دسته‌بندی‌ها</a>
+  <h1>بیشتر خرید کن، هوشمندانه‌تر هزینه کن!</h1>
+  <p>باشگاه عضویت و تخفیف شهروندان بشرویه</p>
+  <a class="btn" href="#categories">مشاهده دسته‌بندی‌ها</a>
 </section>
+
 <main class="container">
-<section class="intro">
-<h2>به شهرپلاس خوش آمدید</h2>
-<p>با عضویت در شهرپلاس، از پیشنهادها و تخفیف‌های کسب‌وکارهای طرف قرارداد بشرویه بهره‌مند شوید.</p>
-</section>
-<h2 id="stores">دسته‌بندی فروشگاه‌ها</h2>
-<div class="cards">
-<div class="card"><div class="emoji">🍔</div><h3>رستوران و کافه</h3><p>پیشنهادهای خوشمزه</p></div>
-<div class="card"><div class="emoji">👕</div><h3>پوشاک و کفش</h3><p>خرید به‌صرفه‌تر</p></div>
-<div class="card"><div class="emoji">💇</div><h3>زیبایی و آرایشگاه</h3><p>خدمات ویژه اعضا</p></div>
-<div class="card"><div class="emoji">🚗</div><h3>خدمات خودرو</h3><p>سرویس و نگهداری</p></div>
-<div class="card"><div class="emoji">🏠</div><h3>لوازم منزل</h3><p>پیشنهادهای منتخب</p></div>
-<div class="card"><div class="emoji">🛒</div><h3>خرید روزانه</h3><p>تخفیف‌های کاربردی</p></div>
-</div>
-<div class="note">
-<strong>به‌زودی در بشرویه</strong>
-<p>فهرست فروشگاه‌های همکار و پیشنهادهای واقعی شهرپلاس در این قسمت قرار می‌گیرد.</p>
-</div>
+  <section class="intro">
+    <h2>به شهرپلاس خوش آمدید</h2>
+    <p class="muted">با عضویت در شهرپلاس، از پیشنهادها و تخفیف‌های کسب‌وکارهای طرف قرارداد بشرویه بهره‌مند شوید.</p>
+  </section>
+
+  <h2 class="section-title" id="categories">دسته‌بندی فروشگاه‌ها</h2>
+  <div class="categories" id="categoriesGrid"></div>
+
+  <section id="stores">
+    <h2 class="section-title">فروشگاه‌ها و پیشنهادها</h2>
+    <input class="search" id="search" placeholder="نام فروشگاه یا نوع خدمات را جست‌وجو کنید..." oninput="renderStores()">
+    <div class="filters" id="filters"></div>
+    <div class="stores" id="storeList"></div>
+  </section>
+
+  <section class="notice">
+    <h3>به‌زودی در بشرویه</h3>
+    <p>فهرست فروشگاه‌های همکار و پیشنهادهای واقعی شهرپلاس در این قسمت قرار می‌گیرد. منتظر معرفی کسب‌وکارهای شهر خود باشید.</p>
+  </section>
 </main>
+
 <footer>
-شهرپلاس | باشگاه تخفیف بشرویه
-<br>
-یک تجربه خرید بهتر برای همه
+  <strong>شهرپلاس | باشگاه تخفیف بشرویه</strong>
+  <p>یک تجربه خرید بهتر برای همه</p>
+  <small>© تمامی حقوق برای شهرپلاس محفوظ است.</small>
 </footer>
+
+<div class="modal-bg" id="modal" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <button class="close" onclick="closeModal()">×</button>
+    <div id="modalContent"></div>
+  </div>
+</div>
+
+<script>
+const categories=[
+ {id:"food",name:"رستوران و کافه",icon:"🍔",desc:"پیشنهادهای خوشمزه"},
+ {id:"clothes",name:"پوشاک و کفش",icon:"👕",desc:"خرید به‌صرفه‌تر"},
+ {id:"beauty",name:"زیبایی و آرایشگاه",icon:"💇",desc:"خدمات ویژه اعضا"},
+ {id:"car",name:"خدمات خودرو",icon:"🚗",desc:"سرویس و نگهداری"},
+ {id:"home",name:"لوازم منزل",icon:"🏠",desc:"پیشنهادهای منتخب"},
+ {id:"daily",name:"خرید روزانه",icon:"🛒",desc:"تخفیف‌های کاربردی"}
+];
+
+// این اطلاعات صرفاً نمونه آزمایشی هستند؛
+ // قبل از انتشار عمومی، با فروشگاه‌های واقعی و تخفیف‌های تأییدشده جایگزین شوند.
+const stores=[
+ {name:"نمونه رستوران",category:"food",icon:"🍔",discount:"پیشنهاد نمونه",description:"نمونه نمایشی برای تست سایت؛ تخفیف واقعی هنوز ثبت نشده است.",terms:"این مورد نمونه است و اعتبار خرید ندارد.",phone:""},
+ {name:"نمونه پوشاک",category:"clothes",icon:"👕",discount:"پیشنهاد نمونه",description:"نمونه نمایشی فروشگاه پوشاک شهرپلاس.",terms:"این مورد نمونه است و اعتبار خرید ندارد.",phone:""},
+ {name:"نمونه آرایشگاه",category:"beauty",icon:"💇",discount:"پیشنهاد نمونه",description:"نمونه نمایشی خدمات زیبایی.",terms:"این مورد نمونه است و اعتبار خرید ندارد.",phone:""},
+ {name:"نمونه خدمات خودرو",category:"car",icon:"🚗",discount:"پیشنهاد نمونه",description:"نمونه نمایشی خدمات خودرو.",terms:"این مورد نمونه است و اعتبار خرید ندارد.",phone:""},
+ {name:"نمونه لوازم منزل",category:"home",icon:"🏠",discount:"پیشنهاد نمونه",description:"نمونه نمایشی فروشگاه لوازم منزل.",terms:"این مورد نمونه است و اعتبار خرید ندارد.",phone:""},
+ {name:"نمونه خرید روزانه",category:"daily",icon:"🛒",discount:"پیشنهاد نمونه",description:"نمونه نمایشی خرید روزانه.",terms:"این مورد نمونه است و اعتبار خرید ندارد.",phone:""}
+];
+
+let activeCategory="all";
+
+function renderCategories(){
+ document.getElementById("categoriesGrid").innerHTML=categories.map(c=>`
+ <div class="category" onclick="selectCategory('${c.id}')">
+ <div class="emoji">${c.icon}</div><h3>${c.name}</h3><p>${c.desc}</p>
+ </div>`).join("");
+}
+
+function renderFilters(){
+ document.getElementById("filters").innerHTML=
+ `<button class="filter ${activeCategory==="all"?"active":""}" onclick="selectCategory('all')">همه</button>`+
+ categories.map(c=>`<button class="filter ${activeCategory===c.id?"active":""}" onclick="selectCategory('${c.id}')">${c.name}</button>`).join("");
+}
+
+function selectCategory(id){
+ activeCategory=id;
+ renderFilters();
+ renderStores();
+ document.getElementById("stores").scrollIntoView({behavior:"smooth"});
+}
+
+function renderStores(){
+ const query=document.getElementById("search").value.trim().toLowerCase();
+ const filtered=stores.filter(s=>{
+ const matchesCategory=activeCategory==="all"||s.category===activeCategory;
+ const matchesQuery=(s.name+" "+s.description).toLowerCase().includes(query);
+ return matchesCategory&&matchesQuery;
+ });
+ document.getElementById("storeList").innerHTML=filtered.length?filtered.map(s=>`
+ <article class="store">
+ <div class="store-icon">${s.icon}</div>
+ <h3>${s.name}</h3>
+ <span class="discount">${s.discount}</span>
+ <p>${s.description}</p>
+ <button onclick="showDetails('${s.name.replace(/'/g,"")}')">مشاهده جزئیات</button>
+ </article>`).join(""):`<div class="empty">فروشگاهی با این مشخصات پیدا نشد.</div>`;
+}
+
+function showDetails(name){
+ const s=stores.find(x=>x.name===name);
+ if(!s)return;
+ document.getElementById("modalContent").innerHTML=`
+ <div style="font-size:40px">${s.icon}</div>
+ <h3>${s.name}</h3>
+ <div class="discount">${s.discount}</div>
+ <p>${s.description}</p>
+ <p><strong>شرایط استفاده:</strong><br>${s.terms}</p>
+ ${s.phone?`<a class="btn" href="tel:${s.phone}">تماس با فروشگاه</a>`:"<p class='muted'>اطلاعات تماس هنوز ثبت نشده است.</p>"}`;
+ document.getElementById("modal").style.display="flex";
+}
+function closeModal(){document.getElementById("modal").style.display="none"}
+
+renderCategories();
+renderFilters();
+renderStores();
+</script>
 </body>
-  </html>
-  
+</html>
