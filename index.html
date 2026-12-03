@@ -488,11 +488,13 @@ async function submitMembershipPayment() {
     return;
   }
   const senderName = $("paymentSenderName").value.trim();
-  const last4 = $("paymentLast4").value.trim();
+  const last4 = $("paymentLast4").value.trim()
+    .replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
+    .replace(/[٠-٩]/g, digit => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)));
   const tracking = $("paymentTracking").value.trim();
   const paymentDate = $("paymentDate").value;
   const receiptFile = $("paymentReceipt").files?.[0] || null;
-  if (!senderName || !/^\\d{4}$/.test(last4) || !tracking || !paymentDate) {
+  if (!senderName || !/^\d{4}$/.test(last4) || !tracking || !paymentDate) {
     showMessage("paymentStatus","لطفاً همه موارد را کامل وارد کنید؛ چهار رقم آخر کارت باید عدد باشد.",true);
     return;
   }
