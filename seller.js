@@ -87,7 +87,9 @@
     const submit = $("sellerApplicationSubmit");
     submit.disabled = true;
     submit.textContent = "لطفاً صبر کنید...";
+    let currentStep = "ورود به حساب";
     try {
+      message("در حال ورود به حساب...");
       let user;
       if (authMode === "signup") {
         const result = await client.auth.signUp({ email, password, options: { data: { full_name: ownerName } } });
@@ -105,17 +107,23 @@
         user = result.data.user;
       }
 
+      currentStep = "خواندن پروفایل حساب";
+      message("ورود موفق بود؛ در حال بررسی پروفایل...");
       const profileResult = await client.from("profiles").select("role").eq("id", user.id).maybeSingle();
       if (profileResult.error) throw profileResult.error;
       if (!profileResult.data) throw new Error("پروفایل حساب هنوز ساخته نشده است؛ راه‌اندازی خودکار پروفایل‌ها در Supabase باید انجام شود.");
       if (profileResult.data.role === "admin") throw new Error("با حساب مدیر نمی‌توان درخواست فروشگاه ثبت کرد.");
 
+      currentStep = "بررسی درخواست قبلی";
+      message("پروفایل بررسی شد؛ در حال بررسی درخواست قبلی...");
       const existingResult = await client.from("seller_applications").select("id,status").eq("user_id", user.id).maybeSingle();
       if (existingResult.error) throw existingResult.error;
       if (existingResult.data) throw new Error(existingResult.data.status === "pending" ? "درخواست قبلی شما هنوز در انتظار بررسی است." : "برای این حساب قبلاً درخواست ثبت شده است؛ برای پیگیری با مدیریت تماس بگیرید.");
 
       let photoPath = null;
       if (photo) {
+        currentStep = "آپلود عکس فروشگاه";
+        message("در حال آپلود عکس فروشگاه...");
         const ext = photo.type === "image/png" ? "png" : photo.type === "image/webp" ? "webp" : "jpg";
         photoPath = user.id + "/" + crypto.randomUUID() + "." + ext;
         const upload = await client.storage.from("store-photos").upload(photoPath, photo, {
@@ -124,6 +132,8 @@
         if (upload.error) throw upload.error;
       }
 
+      currentStep = "ثبت نهایی درخواست فروشگاه";
+      message("اطلاعات آماده شد؛ در حال ثبت درخواست فروشگاه...");
       const insert = await client.from("seller_applications").insert({
         user_id: user.id,
         business_name: businessName,
@@ -144,7 +154,7 @@
       if (detail.includes("seller_applications") || detail.includes("schema cache")) {
         message("جدول درخواست فروشگاه هنوز در Supabase ساخته نشده است؛ فایل راه‌اندازی این بخش باید اجرا شود.", true);
       } else {
-        message("ثبت درخواست انجام نشد: " + detail, true);
+        message("ثبت درخواست انجام نشد (مرحله: " + currentStep + "): " + detail, true);
       }
     } finally {
       submit.disabled = false;
