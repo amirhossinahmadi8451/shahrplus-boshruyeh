@@ -121,15 +121,26 @@
       if (existingResult.data) throw new Error(existingResult.data.status === "pending" ? "درخواست قبلی شما هنوز در انتظار بررسی است." : "برای این حساب قبلاً درخواست ثبت شده است؛ برای پیگیری با مدیریت تماس بگیرید.");
 
       let photoPath = null;
+      let photoUploadWarning = false;
       if (photo) {
         currentStep = "آپلود عکس فروشگاه";
         message("در حال آپلود عکس فروشگاه...");
         const ext = photo.type === "image/png" ? "png" : photo.type === "image/webp" ? "webp" : "jpg";
         photoPath = user.id + "/" + crypto.randomUUID() + "." + ext;
-        const upload = await client.storage.from("store-photos").upload(photoPath, photo, {
-          cacheControl: "3600", upsert: false, contentType: photo.type
-        });
-        if (upload.error) throw upload.error;
+        try {
+          const upload = await client.storage.from("store-photos").upload(photoPath, photo, {
+            cacheControl: "3600", upsert: false, contentType: photo.type
+          });
+          if (upload.error) {
+            console.warn("Optional store photo upload failed; continuing without photo:", upload.error);
+            photoPath = null;
+            photoUploadWarning = true;
+          }
+        } catch (photoError) {
+          console.warn("Optional store photo upload could not complete; continuing without photo:", photoError);
+          photoPath = null;
+          photoUploadWarning = true;
+        }
       }
 
       currentStep = "ثبت نهایی درخواست فروشگاه";
@@ -146,7 +157,9 @@
         status: "pending"
       });
       if (insert.error) throw insert.error;
-      message("درخواست همکاری با موفقیت ثبت شد. پس از بررسی مدیریت، نتیجه اعلام می‌شود.");
+      message(photoUploadWarning
+        ? "درخواست همکاری با موفقیت ثبت شد؛ فقط بارگذاری عکس انجام نشد. عکس را بعداً می‌توان اضافه کرد."
+        : "درخواست همکاری با موفقیت ثبت شد. پس از بررسی مدیریت، نتیجه اعلام می‌شود.");
       submit.textContent = "درخواست ثبت شد";
     } catch (error) {
       console.error(error);
