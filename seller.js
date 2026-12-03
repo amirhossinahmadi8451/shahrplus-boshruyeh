@@ -259,4 +259,45 @@
       showMessage("adminMessage", "خطا در بررسی درخواست فروشگاه: " + error.message, true);
     }
   }
+
+  // Attach approved store photos to the public store cards.
+  const baseRenderStores = window.renderStores;
+  if (typeof baseRenderStores === "function") {
+    window.renderStores = function () {
+      baseRenderStores();
+      (typeof allStores !== "undefined" ? allStores : []).forEach(function (store) {
+        if (!store.photo_path) return;
+        const button = Array.from(document.querySelectorAll("#storeList [data-store-id]"))
+          .find(function (item) { return item.dataset.storeId === String(store.id); });
+        const card = button && button.closest(".store");
+        if (!card || card.querySelector(".store-photo")) return;
+        const url = client.storage.from("store-photos").getPublicUrl(store.photo_path).data.publicUrl;
+        const image = document.createElement("img");
+        image.className = "store-photo";
+        image.src = url;
+        image.alt = "تصویر " + store.name;
+        image.loading = "lazy";
+        image.style.cssText = "width:100%;height:145px;object-fit:cover;border-radius:12px;margin:5px 0";
+        card.insertBefore(image, card.firstChild);
+      });
+    };
+  }
+
+  const baseLoadPublicData = window.loadPublicData;
+  if (typeof baseLoadPublicData === "function") {
+    window.loadPublicData = async function () {
+      await baseLoadPublicData();
+      try {
+        const photos = await client.from("public_store_photos").select("id,photo_path");
+        if (photos.error) throw photos.error;
+        const byId = new Map((photos.data || []).map(function (item) { return [String(item.id), item.photo_path]; }));
+        if (typeof allStores !== "undefined") {
+          allStores.forEach(function (store) { store.photo_path = byId.get(String(store.id)) || null; });
+          window.renderStores();
+        }
+      } catch (error) {
+        console.warn("Public store photos are not available yet:", error);
+      }
+    };
+  }
 })();
