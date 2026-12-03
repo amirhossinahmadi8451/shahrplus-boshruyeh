@@ -300,4 +300,7 @@
       }
     };
   }
+
+  // Refresh once after the module hooks are installed.
+  if (typeof window.loadPublicData === "function") window.loadPublicData();
 })();
