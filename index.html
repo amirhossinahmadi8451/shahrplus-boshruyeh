@@ -157,6 +157,9 @@ footer{background:#10382d;color:#dce8df;text-align:center;padding:25px 15px;font
     <input class="field" id="paymentTracking" maxlength="100" placeholder="کد پیگیری واریز">
     <label for="paymentDate">تاریخ واریز</label>
     <input class="field" id="paymentDate" type="date">
+    <label for="paymentReceipt">تصویر یا فایل رسید پرداخت (حداکثر ۵ مگابایت)</label>
+    <input class="field" id="paymentReceipt" type="file" accept="image/*,application/pdf">
+    <p class="muted">بارگذاری رسید اختیاری است. فایل در فضای خصوصی ذخیره می‌شود و فقط شما و مدیر به آن دسترسی دارید.</p>
     <button class="btn" id="paymentSubmit" style="width:100%" onclick="submitMembershipPayment()">ثبت درخواست عضویت</button>
     <div id="paymentStatus" class="data-status" aria-live="polite"></div>
   </div>
@@ -488,14 +491,36 @@ async function submitMembershipPayment() {
   const last4 = $("paymentLast4").value.trim();
   const tracking = $("paymentTracking").value.trim();
   const paymentDate = $("paymentDate").value;
-  if (!senderName || !/^\d{4}$/.test(last4) || !tracking || !paymentDate) {
+  const receiptFile = $("paymentReceipt").files?.[0] || null;
+  if (!senderName || !/^\\d{4}$/.test(last4) || !tracking || !paymentDate) {
     showMessage("paymentStatus","لطفاً همه موارد را کامل وارد کنید؛ چهار رقم آخر کارت باید عدد باشد.",true);
+    return;
+  }
+  if (receiptFile && receiptFile.size > 5 * 1024 * 1024) {
+    showMessage("paymentStatus","حجم فایل رسید نباید بیشتر از ۵ مگابایت باشد.",true);
+    return;
+  }
+  if (receiptFile && !(receiptFile.type.startsWith("image/") || receiptFile.type === "application/pdf")) {
+    showMessage("paymentStatus","فقط تصویر یا فایل PDF قابل بارگذاری است.",true);
     return;
   }
   const button = $("paymentSubmit");
   button.disabled = true;
   button.textContent = "در حال ثبت...";
   try {
+    let uploadedPath = null;
+    if (receiptFile) {
+      const safeName = receiptFile.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-90) || "receipt";
+      uploadedPath = currentMemberUser.id + "/" + crypto.randomUUID() + "-" + safeName;
+      const {error:uploadError} = await client.storage
+        .from("payment-receipts")
+        .upload(uploadedPath, receiptFile, {
+          cacheControl: "3600",
+          upsert: false,
+          contentType: receiptFile.type || "application/octet-stream"
+        });
+      if (uploadError) throw uploadError;
+    }
     const {error} = await client.from("membership_payments").insert({
       user_id: currentMemberUser.id,
       amount: 199000,
@@ -503,14 +528,18 @@ async function submitMembershipPayment() {
       sender_card_last4: last4,
       tracking_code: tracking,
       payment_date: paymentDate,
+      receipt_file_path: uploadedPath,
       status: "pending"
     });
     if (error) throw error;
-    showMessage("paymentStatus","درخواست شما ثبت شد. پس از بررسی و تأیید واریز، عضویت ۶ ماهه فعال می‌شود.");
+    showMessage("paymentStatus",receiptFile
+      ? "درخواست عضویت و رسید شما با موفقیت ثبت شد. پس از بررسی و تأیید واریز، عضویت ۶ ماهه فعال می‌شود."
+      : "درخواست شما ثبت شد. رسیدی بارگذاری نکردید؛ پس از بررسی و تأیید واریز، عضویت ۶ ماهه فعال می‌شود.");
     $("paymentSenderName").value = "";
     $("paymentLast4").value = "";
     $("paymentTracking").value = "";
     $("paymentDate").value = "";
+    $("paymentReceipt").value = "";
     await loadMyMembershipPayments();
   } catch (error) {
     console.error(error);
@@ -518,6 +547,21 @@ async function submitMembershipPayment() {
   } finally {
     button.disabled = false;
     button.textContent = "ثبت درخواست عضویت";
+  }
+}
+
+async function openPaymentReceipt(path) {
+  if (!path) return;
+  try {
+    const {data,error} = await client.storage
+      .from("payment-receipts")
+      .createSignedUrl(path, 60);
+    if (error) throw error;
+    if (!data?.signedUrl) throw new Error("لینک امن رسید ساخته نشد.");
+    window.open(data.signedUrl, "_blank", "noopener,noreferrer");
+  } catch (error) {
+    console.error(error);
+    showMessage("adminMessage","نمایش رسید با خطا روبه‌رو شد: " + error.message,true);
   }
 }
 
@@ -746,7 +790,8 @@ function showAdminTab(tab,button) {
         <p>کد پیگیری: ${safe(p.tracking_code || "ثبت نشده")}</p>
         <p>تاریخ واریز: ${safe(p.payment_date || "ثبت نشده")}</p>
         <p>شناسه کاربر: <small>${safe(p.user_id)}</small></p>
-        <p>رسید: ${p.receipt_file_path ? "فایل رسید ثبت شده (نمایش پس از تنظیم امن فضای ذخیره‌سازی)" : "رسیدی ثبت نشده"}</p>
+        <p>رسید: ${p.receipt_file_path ? "فایل رسید خصوصی ثبت شده است." : "رسیدی ثبت نشده"}</p>
+        ${p.receipt_file_path ? '<div class="actions"><button class="approve" onclick="openPaymentReceipt(\'${safe(p.receipt_file_path)}\')">مشاهده رسید</button></div>' : ""}
         <div class="actions">
           <button class="approve" onclick="reviewMembershipPayment('${safe(p.id)}','approved')">تأیید پس از بررسی واریز</button>
           <button class="reject" onclick="reviewMembershipPayment('${safe(p.id)}','rejected')">رد درخواست</button>
