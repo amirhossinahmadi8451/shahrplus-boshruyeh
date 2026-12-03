@@ -46,6 +46,15 @@ header a{color:white;text-decoration:none}
 .store button,.action{border:0;border-radius:10px;padding:10px;background:#174d3a;color:white;margin-top:10px;cursor:pointer}
 .empty{grid-column:1/-1;text-align:center;padding:25px;color:#7a8980;background:white;border-radius:15px}
 .notice{background:#e8f1e9;border-radius:20px;padding:23px;margin-top:35px}
+.digital-card{background:linear-gradient(135deg,#10382d,#21634c);color:#fff;border-radius:22px;padding:22px;margin:22px 0;box-shadow:0 12px 28px #10382d22}
+.digital-card .card-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.digital-card .card-brand{font-size:19px;font-weight:bold}
+.digital-card .card-chip{font-size:11px;color:#e8d49b;border:1px solid #e8d49b88;border-radius:20px;padding:4px 10px}
+.digital-card .card-number{font-size:20px;letter-spacing:1px;direction:ltr;text-align:right;color:#f0d99c;margin:18px 0 8px;font-weight:bold}
+.digital-card .card-meta{font-size:12px;color:#e1eee6}
+.digital-card .qr-wrap{background:#fff;border-radius:14px;padding:10px;width:154px;margin:16px auto 8px;text-align:center}
+.digital-card canvas{display:block;width:134px;height:134px;max-width:100%;margin:auto}
+.digital-card .qr-caption{font-size:11px;color:#dce9e1;text-align:center}
 footer{background:#10382d;color:#dce8df;text-align:center;padding:25px 15px;font-size:13px}
 .data-status{padding:11px;border-radius:12px;margin:12px 0;text-align:center;font-size:13px;background:#e8f1e9;color:#315b43;overflow-wrap:anywhere}
 .modal-bg{display:none;position:fixed;inset:0;background:#0009;z-index:20;align-items:center;justify-content:center;padding:15px}
@@ -141,6 +150,20 @@ footer{background:#10382d;color:#dce8df;text-align:center;padding:25px 15px;font
     <p id="memberGreeting">به شهرپلاس خوش آمدید</p>
     <button class="btn logout" onclick="logoutMember()">خروج از حساب</button>
   </div>
+  <section id="digitalCardSection" style="display:none">
+    <div class="digital-card">
+      <div class="card-top">
+        <div class="card-brand">شهرپلاس</div>
+        <span class="card-chip">کارت عضویت ۶ ماهه</span>
+      </div>
+      <div class="card-number" id="memberCardNumber">SP---------</div>
+      <div id="memberCardName" style="font-weight:bold">عضو شهرپلاس</div>
+      <div class="card-meta" id="memberCardValidity"></div>
+      <div class="qr-wrap"><canvas id="memberQr" width="134" height="134"></canvas></div>
+      <div class="qr-caption">کد اختصاصی اعتبارسنجی عضویت</div>
+    </div>
+    <div class="data-status" id="memberCardStatus" aria-live="polite"></div>
+  </section>
   <div class="notice">
     <h3>وضعیت عضویت</h3>
     <div id="memberStatus" class="data-status">در حال دریافت وضعیت عضویت...</div>
@@ -210,6 +233,7 @@ footer{background:#10382d;color:#dce8df;text-align:center;padding:25px 15px;font
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script>
 <script>
 const SUPABASE_URL = "https://ppwwrdexukgwwkgevyra.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_wgUJe4lb8li66KOGoia2oA_7o83o1mf";
@@ -624,6 +648,36 @@ async function loadMyMembershipPayments() {
   }
 }
 
+async function renderDigitalMembershipCard(membership, memberName) {
+  const section = $("digitalCardSection");
+  section.style.display = "block";
+  showMessage("memberCardStatus","در حال آماده‌سازی کارت دیجیتال...");
+  try {
+    const {data:card,error} = await client.from("membership_cards")
+      .select("card_number,card_token")
+      .eq("membership_id",membership.id)
+      .eq("user_id",currentMemberUser.id)
+      .maybeSingle();
+    if (error) throw error;
+    if (!card) throw new Error("کارت این عضویت هنوز ساخته نشده است.");
+    $("memberCardNumber").textContent = card.card_number;
+    $("memberCardName").textContent = memberName;
+    $("memberCardValidity").textContent =
+      "اعتبار تا " + new Date(membership.ends_at).toLocaleDateString("fa-IR");
+    if (!window.QRCode?.toCanvas) {
+      throw new Error("کتابخانه ساخت QR بارگذاری نشد؛ صفحه را دوباره باز کنید.");
+    }
+    await QRCode.toCanvas($("memberQr"), card.card_token, {
+      width:134, margin:1, errorCorrectionLevel:"M",
+      color:{dark:"#10382d",light:"#ffffff"}
+    });
+    showMessage("memberCardStatus","کارت عضویت شما آماده است. برای استفاده، QR را به فروشگاه طرف قرارداد نشان دهید.");
+  } catch (error) {
+    console.error(error);
+    showMessage("memberCardStatus","ساخت کارت با خطا روبه‌رو شد: " + error.message,true);
+  }
+}
+
 async function showMemberPanel() {
   if (!currentMemberUser) return;
   $("publicSite").style.display = "none";
@@ -634,7 +688,7 @@ async function showMemberPanel() {
   showMessage("memberStatus","در حال بررسی وضعیت عضویت...");
   try {
     const {data,error} = await client.from("memberships")
-      .select("starts_at,ends_at,status")
+      .select("id,starts_at,ends_at,status")
       .eq("user_id",currentMemberUser.id)
       .order("ends_at",{ascending:false});
     if (error) throw error;
@@ -643,7 +697,9 @@ async function showMemberPanel() {
       const start = new Date(active.starts_at).toLocaleDateString("fa-IR");
       const end = new Date(active.ends_at).toLocaleDateString("fa-IR");
       showMessage("memberStatus","عضویت شما فعال است؛ از " + start + " تا " + end);
+      await renderDigitalMembershipCard(active, name);
     } else {
+      $("digitalCardSection").style.display = "none";
       showMessage("memberStatus","هنوز عضویت فعالی ندارید. می‌توانید از بخش پایین، عضویت ۶ ماهه را خریداری کنید.");
     }
     await loadMyMembershipPayments();
