@@ -139,9 +139,30 @@ footer{background:#10382d;color:#dce8df;text-align:center;padding:25px 15px;font
     <button class="btn logout" onclick="logoutMember()">خروج از حساب</button>
   </div>
   <div class="notice">
-    <h3>وضعیت عضویت سالانه</h3>
+    <h3>وضعیت عضویت</h3>
     <div id="memberStatus" class="data-status">در حال دریافت وضعیت عضویت...</div>
-    <p class="muted">پس از تکمیل مراحل پرداخت و تأیید واریز توسط مدیریت، عضویت شما فعال می‌شود.</p>
+    <p class="muted">اعتبار هر اشتراک ۶ ماه است و پس از تأیید پرداخت توسط مدیریت فعال می‌شود.</p>
+  </div>
+  <div class="notice">
+    <h3>خرید عضویت ۶ ماهه</h3>
+    <p><strong>مبلغ قابل پرداخت: ۱۹۹٬۰۰۰ تومان</strong></p>
+    <p>شماره کارت: <strong dir="ltr">6219 8619 4905 2962</strong></p>
+    <p>به نام: <strong>امیر حسین احمدی</strong></p>
+    <p class="muted">پس از واریز، اطلاعات زیر را ثبت کنید. عضویت پس از بررسی و تأیید مدیریت فعال خواهد شد.</p>
+    <label for="paymentSenderName">نام و نام خانوادگی واریزکننده</label>
+    <input class="field" id="paymentSenderName" maxlength="100" placeholder="نام و نام خانوادگی">
+    <label for="paymentLast4">چهار رقم آخر کارت مبدأ</label>
+    <input class="field" id="paymentLast4" inputmode="numeric" maxlength="4" placeholder="مثلاً ۱۲۳۴">
+    <label for="paymentTracking">شماره پیگیری / کد مرجع</label>
+    <input class="field" id="paymentTracking" maxlength="100" placeholder="کد پیگیری واریز">
+    <label for="paymentDate">تاریخ واریز</label>
+    <input class="field" id="paymentDate" type="date">
+    <button class="btn" id="paymentSubmit" style="width:100%" onclick="submitMembershipPayment()">ثبت درخواست عضویت</button>
+    <div id="paymentStatus" class="data-status" aria-live="polite"></div>
+  </div>
+  <div class="notice">
+    <h3>وضعیت درخواست‌های پرداخت من</h3>
+    <div id="myPayments" class="muted">در حال دریافت...</div>
   </div>
 </section>
 
@@ -458,6 +479,71 @@ async function submitMemberAuth() {
   }
 }
 
+async function submitMembershipPayment() {
+  if (!currentMemberUser) {
+    showMessage("paymentStatus","ابتدا وارد حساب شهروندی خود شوید.",true);
+    return;
+  }
+  const senderName = $("paymentSenderName").value.trim();
+  const last4 = $("paymentLast4").value.trim();
+  const tracking = $("paymentTracking").value.trim();
+  const paymentDate = $("paymentDate").value;
+  if (!senderName || !/^\\d{4}$/.test(last4) || !tracking || !paymentDate) {
+    showMessage("paymentStatus","لطفاً همه موارد را کامل وارد کنید؛ چهار رقم آخر کارت باید عدد باشد.",true);
+    return;
+  }
+  const button = $("paymentSubmit");
+  button.disabled = true;
+  button.textContent = "در حال ثبت...";
+  try {
+    const {error} = await client.from("membership_payments").insert({
+      user_id: currentMemberUser.id,
+      amount: 199000,
+      sender_name: senderName,
+      sender_card_last4: last4,
+      tracking_code: tracking,
+      payment_date: paymentDate,
+      status: "pending"
+    });
+    if (error) throw error;
+    showMessage("paymentStatus","درخواست شما ثبت شد. پس از بررسی و تأیید واریز، عضویت ۶ ماهه فعال می‌شود.");
+    $("paymentSenderName").value = "";
+    $("paymentLast4").value = "";
+    $("paymentTracking").value = "";
+    $("paymentDate").value = "";
+    await loadMyMembershipPayments();
+  } catch (error) {
+    console.error(error);
+    showMessage("paymentStatus","ثبت درخواست انجام نشد: " + error.message,true);
+  } finally {
+    button.disabled = false;
+    button.textContent = "ثبت درخواست عضویت";
+  }
+}
+
+async function loadMyMembershipPayments() {
+  if (!currentMemberUser) return;
+  try {
+    const {data,error} = await client.from("membership_payments")
+      .select("amount,status,created_at,admin_note")
+      .eq("user_id",currentMemberUser.id)
+      .order("created_at",{ascending:false});
+    if (error) throw error;
+    const labels = {pending:"در انتظار بررسی",approved:"تأیید شده",rejected:"رد شده"};
+    $("myPayments").innerHTML = data?.length ? data.map(p => `
+      <div class="admin-item">
+        <p>مبلغ: <strong>${Number(p.amount).toLocaleString("fa-IR")} تومان</strong></p>
+        <p>وضعیت: <strong>${safe(labels[p.status] || p.status)}</strong></p>
+        <p>تاریخ ثبت: ${new Date(p.created_at).toLocaleDateString("fa-IR")}</p>
+        ${p.admin_note ? "<p>یادداشت مدیریت: " + safe(p.admin_note) + "</p>" : ""}
+      </div>
+    `).join("") : "هنوز درخواست پرداختی ثبت نکرده‌اید.";
+  } catch (error) {
+    console.error(error);
+    $("myPayments").textContent = "دریافت درخواست‌ها با خطا روبه‌رو شد: " + error.message;
+  }
+}
+
 async function showMemberPanel() {
   if (!currentMemberUser) return;
   $("publicSite").style.display = "none";
@@ -480,9 +566,11 @@ async function showMemberPanel() {
     } else {
       showMessage("memberStatus","هنوز عضویت فعال ندارید. بخش پرداخت و خرید عضویت به‌زودی تکمیل می‌شود.");
     }
+    await loadMyMembershipPayments();
   } catch (error) {
     console.error(error);
     showMessage("memberStatus","حساب شما ساخته شده، اما دریافت وضعیت عضویت با خطا روبه‌رو شد: " + error.message,true);
+    await loadMyMembershipPayments();
   }
 }
 
@@ -683,7 +771,7 @@ function showAdminTab(tab,button) {
 
 async function reviewMembershipPayment(id,status) {
   const message = status === "approved"
-    ? "فقط اگر مبلغ واقعاً در حساب بانکی شهرپلاس نشسته است تأیید کن. با تأیید، عضویت یک‌ساله خودکار فعال می‌شود. آیا واریز واقعی را بررسی کرده‌ای؟"
+    ? "فقط اگر مبلغ واقعاً در حساب بانکی شهرپلاس نشسته است تأیید کن. با تأیید، عضویت ۶ ماهه خودکار فعال می‌شود. آیا واریز واقعی را بررسی کرده‌ای؟"
     : "آیا از رد این درخواست پرداخت مطمئن هستی؟";
   if (!confirm(message)) return;
   if (!adminUser) {
@@ -697,7 +785,7 @@ async function reviewMembershipPayment(id,status) {
     if (error) throw error;
     await loadAdminData();
     showMessage("adminMessage",status === "approved"
-      ? "پرداخت تأیید شد؛ عضویت یک‌ساله به‌صورت خودکار ایجاد می‌شود."
+      ? "پرداخت تأیید شد؛ عضویت ۶ ماهه به‌صورت خودکار ایجاد می‌شود."
       : "درخواست پرداخت رد شد.");
   } catch (error) {
     console.error(error);
