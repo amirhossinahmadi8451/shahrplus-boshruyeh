@@ -154,7 +154,7 @@ footer{background:#10382d;color:#dce8df;text-align:center;padding:25px 15px;font
     <div class="digital-card">
       <div class="card-top">
         <div class="card-brand">شهرپلاس</div>
-        <span class="card-chip">کارت عضویت ۶ ماهه</span>
+        <span class="card-chip" id="memberCardType">کارت عضویت</span>
       </div>
       <div class="card-number" id="memberCardNumber">SP---------</div>
       <div id="memberCardName" style="font-weight:bold">عضو شهرپلاس</div>
@@ -236,6 +236,7 @@ footer{background:#10382d;color:#dce8df;text-align:center;padding:25px 15px;font
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <script>
 const SUPABASE_URL = "https://ppwwrdexukgwwkgevyra.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_wgUJe4lb8li66KOGoia2oA_7o83o1mf";
@@ -743,6 +744,10 @@ async function renderDigitalMembershipCard(membership, memberName) {
     if (!card) throw new Error("کارت این عضویت هنوز ساخته نشده است.");
     $("memberCardNumber").textContent = card.card_number;
     $("memberCardName").textContent = memberName;
+    const membershipDays = (new Date(membership.ends_at) - new Date(membership.starts_at)) / 86400000;
+    $("memberCardType").textContent = membershipDays <= 2
+      ? "کارت آزمایشی ۲۴ ساعته"
+      : "کارت عضویت ۶ ماهه";
     $("memberCardValidity").textContent =
       "اعتبار تا " + new Date(membership.ends_at).toLocaleDateString("fa-IR");
     const qrLibrary = await ensureQRCodeLibrary();
