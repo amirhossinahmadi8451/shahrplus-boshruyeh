@@ -509,6 +509,13 @@ async function submitMemberAuth() {
       });
       if (error) throw error;
 
+      if (Array.isArray(data.user?.identities) && data.user.identities.length === 0) {
+        memberAuthMode = "login";
+        updateMemberAuthMode();
+        showMessage("memberAuthStatus","این ایمیل از قبل در شهرپلاس حساب دارد. ثبت‌نام مجدد لازم نیست؛ با همان ایمیل و رمز عبور وارد شوید.");
+        return;
+      }
+
       if (data.session) {
         const {data:profile} = await client.from("profiles")
           .select("role").eq("id",data.user.id).maybeSingle();
@@ -517,7 +524,9 @@ async function submitMemberAuth() {
         closeMemberAuth();
         await showMemberPanel();
       } else {
-        showMessage("memberAuthStatus","حساب ساخته شد. اگر تأیید ایمیل فعال باشد، لینک تأیید به ایمیل شما ارسال می‌شود؛ پس از تأیید، از همین قسمت وارد شوید.");
+        memberAuthMode = "login";
+        updateMemberAuthMode();
+        showMessage("memberAuthStatus","درخواست ثبت‌نام دریافت شد؛ اما این پیام به‌تنهایی تأیید نمی‌کند که ایمیل ارسال شده است. صندوق ورودی و پوشه هرزنامه را بررسی کنید. اگر قبلاً حساب ساخته‌اید، با همان ایمیل و رمز عبور وارد شوید.");
       }
     } else {
       const {data,error} = await client.auth.signInWithPassword({email,password});
