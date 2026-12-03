@@ -81,7 +81,12 @@ DROP POLICY IF EXISTS seller_applications_insert_own ON public.seller_applicatio
 CREATE POLICY seller_applications_insert_own
 ON public.seller_applications
 FOR INSERT TO authenticated
-WITH CHECK (user_id = (SELECT auth.uid()));
+WITH CHECK (
+  user_id = (SELECT auth.uid())
+  AND status = 'pending'
+  AND reviewed_at IS NULL
+  AND reviewed_by IS NULL
+);
 
 DROP POLICY IF EXISTS seller_applications_read_own ON public.seller_applications;
 CREATE POLICY seller_applications_read_own
