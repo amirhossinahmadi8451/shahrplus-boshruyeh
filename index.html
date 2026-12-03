@@ -793,7 +793,7 @@ function showAdminTab(tab,button) {
         <p>تاریخ واریز: ${safe(p.payment_date || "ثبت نشده")}</p>
         <p>شناسه کاربر: <small>${safe(p.user_id)}</small></p>
         <p>رسید: ${p.receipt_file_path ? "فایل رسید خصوصی ثبت شده است." : "رسیدی ثبت نشده"}</p>
-        ${p.receipt_file_path ? '<div class="actions"><button class="approve" onclick="openPaymentReceipt(\'${safe(p.receipt_file_path)}\')">مشاهده رسید</button></div>' : ""}
+        ${p.receipt_file_path ? `<div class="actions"><button class="approve" onclick="openPaymentReceipt(decodeURIComponent('${encodeURIComponent(p.receipt_file_path)}'))">مشاهده رسید</button></div>` : ""}
         <div class="actions">
           <button class="approve" onclick="reviewMembershipPayment('${safe(p.id)}','approved')">تأیید پس از بررسی واریز</button>
           <button class="reject" onclick="reviewMembershipPayment('${safe(p.id)}','rejected')">رد درخواست</button>
