@@ -371,6 +371,146 @@
     };
   }
 
+
+  // Dedicated seller dashboard and membership QR scanner.
+  let sellerScanner = null;
+  let sellerScannerRunning = false;
+
+  function sellerText(tag, text, parent) {
+    const node = document.createElement(tag);
+    node.textContent = text;
+    (parent || $("sellerPanel")).appendChild(node);
+    return node;
+  }
+
+  async function stopSellerScanner() {
+    if (sellerScanner && sellerScannerRunning) {
+      try { await sellerScanner.stop(); } catch (error) { console.warn("Scanner stop:", error); }
+    }
+    sellerScannerRunning = false;
+  }
+
+  async function showSellerPanel() {
+    if (!currentMemberUser) throw new Error("ابتدا وارد حساب فروشگاه شوید.");
+    $("publicSite").style.display = "none";
+    $("memberPanel").style.display = "none";
+    $("adminPanel").style.display = "none";
+
+    let panel = $("sellerPanel");
+    if (!panel) {
+      panel = document.createElement("section");
+      panel.id = "sellerPanel";
+      panel.className = "container";
+      document.body.insertBefore(panel, document.querySelector("footer"));
+    }
+    panel.style.display = "block";
+    panel.replaceChildren();
+    const top = document.createElement("div");
+    top.className = "admin-top";
+    panel.appendChild(top);
+    sellerText("h2", "پنل اختصاصی فروشگاه", top);
+    sellerText("p", "مدیریت عضویت مشتریان و بررسی کارت شهرپلاس", top);
+    const logout = sellerText("button", "خروج از حساب فروشگاه", top);
+    logout.className = "btn logout";
+    logout.type = "button";
+    logout.addEventListener("click", async function () {
+      await stopSellerScanner();
+      await client.auth.signOut();
+      currentMemberUser = null;
+      panel.style.display = "none";
+      $("publicSite").style.display = "block";
+    });
+
+    const status = sellerText("div", "در حال دریافت اطلاعات فروشگاه...", panel);
+    status.className = "data-status";
+    const storeResult = await client.from("stores")
+      .select("id,name,category,address,status")
+      .eq("owner_id", currentMemberUser.id)
+      .eq("status", "approved")
+      .maybeSingle();
+    if (storeResult.error) throw storeResult.error;
+    if (!storeResult.data) {
+      status.textContent = "برای این حساب فروشگاه تأییدشده‌ای پیدا نشد. لطفاً با مدیریت شهرپلاس تماس بگیرید.";
+      return;
+    }
+    const store = storeResult.data;
+    status.textContent = "فروشگاه فعال: " + store.name + " | " + store.category;
+    const card = document.createElement("div");
+    card.className = "notice";
+    panel.appendChild(card);
+    sellerText("h3", "اعتبارسنجی کارت عضویت", card);
+    sellerText("p", "QR کارت مشتری را با دوربین گوشی اسکن کنید. سامانه اعتبار عضویت را مستقیماً از پایگاه داده بررسی می‌کند.", card);
+    const scannerBox = document.createElement("div");
+    scannerBox.id = "sellerQrReader";
+    scannerBox.style.cssText = "width:100%;max-width:420px;margin:15px auto;overflow:hidden;border-radius:14px";
+    card.appendChild(scannerBox);
+    const controls = document.createElement("div");
+    controls.className = "actions";
+    card.appendChild(controls);
+    const start = sellerText("button", "شروع اسکن با دوربین", controls);
+    start.className = "action";
+    const stop = sellerText("button", "توقف دوربین", controls);
+    stop.className = "action";
+    stop.disabled = true;
+    const resultBox = sellerText("div", "هنوز کارتی اسکن نشده است.", card);
+    resultBox.className = "data-status";
+    resultBox.setAttribute("aria-live","polite");
+
+    start.addEventListener("click", async function () {
+      start.disabled = true;
+      resultBox.textContent = "در حال راه‌اندازی دوربین...";
+      try {
+        if (!window.Html5Qrcode) throw new Error("ابزار اسکن بارگذاری نشده؛ اینترنت را بررسی و صفحه را تازه‌سازی کنید.");
+        if (!sellerScanner) sellerScanner = new Html5Qrcode("sellerQrReader");
+        await sellerScanner.start(
+          { facingMode: "environment" },
+          { fps: 10, qrbox: { width: 230, height: 230 }, aspectRatio: 1 },
+          async function (decodedText) {
+            await stopSellerScanner();
+            stop.disabled = true;
+            const tokenPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+            if (!tokenPattern.test(decodedText.trim())) {
+              resultBox.textContent = "این QR مربوط به کارت عضویت شهرپلاس نیست.";
+              start.disabled = false;
+              return;
+            }
+            resultBox.textContent = "کد دریافت شد؛ در حال بررسی اعتبار عضویت...";
+            try {
+              const check = await client.rpc("verify_membership_card", { p_token: decodedText.trim() });
+              if (check.error) throw check.error;
+              const data = check.data || {};
+              resultBox.textContent = data.valid
+                ? "عضویت معتبر است | شماره کارت: " + data.card_number + " | اعتبار تا: " + new Date(data.valid_until).toLocaleDateString("fa-IR")
+                : (data.message || "عضویت معتبر نیست") + (data.card_number ? " | شماره کارت: " + data.card_number : "");
+              resultBox.style.background = data.valid ? "#e2f5e8" : "#fde8e8";
+              resultBox.style.color = data.valid ? "#175a31" : "#9a2828";
+            } catch (error) {
+              resultBox.textContent = "خطا در بررسی کارت: " + error.message;
+              resultBox.style.background = "#fde8e8";
+              resultBox.style.color = "#9a2828";
+            }
+            start.disabled = false;
+          },
+          function () {}
+        );
+        sellerScannerRunning = true;
+        stop.disabled = false;
+        resultBox.textContent = "دوربین فعال است؛ QR کارت را مقابل دوربین بگیرید.";
+      } catch (error) {
+        resultBox.textContent = "امکان فعال‌سازی دوربین وجود ندارد: " + error.message + "؛ مجوز دوربین مرورگر را بررسی کنید.";
+        start.disabled = false;
+      }
+    });
+    stop.addEventListener("click", async function () {
+      await stopSellerScanner();
+      stop.disabled = true;
+      start.disabled = false;
+      resultBox.textContent = "اسکن متوقف شد.";
+    });
+  }
+
+  window.showSellerPanel = showSellerPanel;
+
   // Refresh public data after the module hooks are installed.
   if (typeof window.loadPublicData === "function") window.loadPublicData();
 
