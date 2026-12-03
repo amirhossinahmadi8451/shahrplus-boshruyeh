@@ -113,6 +113,11 @@
       if (profileResult.error) throw profileResult.error;
       if (!profileResult.data) throw new Error("پروفایل حساب هنوز ساخته نشده است؛ راه‌اندازی خودکار پروفایل‌ها در Supabase باید انجام شود.");
       if (profileResult.data.role === "admin") throw new Error("با حساب مدیر نمی‌توان درخواست فروشگاه ثبت کرد.");
+      if (profileResult.data.role === "seller" && authMode === "login") {
+        closeModal();
+        await window.showSellerPanel();
+        return;
+      }
 
       currentStep = "بررسی درخواست قبلی";
       message("پروفایل بررسی شد؛ در حال بررسی درخواست قبلی...");
