@@ -1,0 +1,262 @@
+// ShahrPlus seller onboarding module
+(function () {
+  const $ = (id) => document.getElementById(id);
+  let applications = [];
+  let authMode = "signup";
+
+  const header = document.querySelector(".header-actions");
+  if (header && !$("openSellerRegistration")) {
+    const button = document.createElement("button");
+    button.id = "openSellerRegistration";
+    button.className = "member-btn";
+    button.textContent = "ثبت‌نام فروشگاه";
+    button.addEventListener("click", openModal);
+    header.insertBefore(button, header.firstChild);
+  }
+
+  const modal = document.createElement("div");
+  modal.className = "modal-bg";
+  modal.id = "sellerRegistrationModal";
+  modal.innerHTML = [
+    '<div class="modal">',
+    '<button class="close" type="button" id="sellerClose">×</button>',
+    '<h3 id="sellerHeading">ثبت‌نام صاحب فروشگاه</h3>',
+    '<p class="muted" id="sellerIntro">برای فروشگاه خود حساب جداگانه بسازید و درخواست همکاری ارسال کنید.</p>',
+    '<div id="sellerNameField"><label for="sellerOwnerName">نام و نام خانوادگی صاحب فروشگاه</label><input class="field" id="sellerOwnerName" maxlength="100" placeholder="نام صاحب فروشگاه"></div>',
+    '<label for="sellerAccountEmail">ایمیل حساب</label><input class="field" id="sellerAccountEmail" type="email" autocomplete="email" placeholder="ایمیل">',
+    '<label for="sellerAccountPassword">رمز عبور</label><input class="field" id="sellerAccountPassword" type="password" placeholder="حداقل ۶ کاراکتر">',
+    '<div class="notice" style="margin-top:14px">',
+    '<h4>اطلاعات فروشگاه</h4>',
+    '<label for="sellerBusinessName">نام فروشگاه</label><input class="field" id="sellerBusinessName" maxlength="120" placeholder="نام فروشگاه">',
+    '<label for="sellerBusinessCategory">دسته‌بندی</label><select class="field" id="sellerBusinessCategory"><option value="">انتخاب کنید</option><option>سوپرمارکت</option><option>رستوران و غذا</option><option>پوشاک</option><option>آرایش و زیبایی</option><option>خدمات فنی</option><option>سلامت و درمان</option><option>آموزش</option><option>خانه و ساختمان</option><option>خدمات خودرو</option></select>',
+    '<label for="sellerBusinessAddress">نشانی دقیق</label><textarea class="field" id="sellerBusinessAddress" rows="2" maxlength="500" placeholder="نشانی فروشگاه در بشرویه"></textarea>',
+    '<label for="sellerBusinessPhone">شماره تماس</label><input class="field" id="sellerBusinessPhone" type="tel" maxlength="30" placeholder="شماره تماس فروشگاه">',
+    '<label for="sellerBusinessDescription">معرفی کوتاه</label><textarea class="field" id="sellerBusinessDescription" rows="3" maxlength="1000" placeholder="کالاها یا خدمات فروشگاه"></textarea>',
+    '<label for="sellerBusinessPhoto">عکس فروشگاه یا تابلو (حداکثر ۵ مگابایت)</label><input class="field" id="sellerBusinessPhoto" type="file" accept="image/jpeg,image/png,image/webp">',
+    '<p class="muted">درخواست شما ابتدا برای بررسی مدیریت ارسال می‌شود.</p>',
+    '</div>',
+    '<button class="btn" id="sellerApplicationSubmit" style="width:100%">ساخت حساب و ارسال درخواست</button>',
+    '<button class="member-btn" id="sellerModeToggle" style="width:100%;margin-top:10px">قبلاً حساب ساخته‌ام؛ ورود</button>',
+    '<div id="sellerApplicationMessage" class="data-status" aria-live="polite"></div>',
+    '</div>'
+  ].join("");
+  document.body.appendChild(modal);
+  $("sellerClose").addEventListener("click", closeModal);
+  $("sellerModeToggle").addEventListener("click", toggleMode);
+  $("sellerApplicationSubmit").addEventListener("click", submitApplication);
+
+  function message(text, error) {
+    if (typeof showMessage === "function") showMessage("sellerApplicationMessage", text, !!error);
+    else $("sellerApplicationMessage").textContent = text;
+  }
+  function openModal() {
+    authMode = "signup";
+    updateMode();
+    $("sellerApplicationMessage").textContent = "";
+    modal.style.display = "flex";
+  }
+  function closeModal() { modal.style.display = "none"; }
+  function toggleMode() { authMode = authMode === "signup" ? "login" : "signup"; updateMode(); }
+  function updateMode() {
+    const signup = authMode === "signup";
+    $("sellerNameField").style.display = signup ? "block" : "none";
+    $("sellerHeading").textContent = signup ? "ثبت‌نام صاحب فروشگاه" : "ورود صاحب فروشگاه";
+    $("sellerIntro").textContent = signup
+      ? "برای فروشگاه خود حساب جداگانه بسازید و درخواست همکاری ارسال کنید."
+      : "با حساب مخصوص فروشگاه وارد شوید و درخواست همکاری را ثبت کنید.";
+    $("sellerApplicationSubmit").textContent = signup ? "ساخت حساب و ارسال درخواست" : "ورود و ارسال درخواست";
+    $("sellerModeToggle").textContent = signup ? "قبلاً حساب ساخته‌ام؛ ورود" : "حساب ندارید؟ ثبت‌نام فروشگاه";
+    $("sellerAccountPassword").autocomplete = signup ? "new-password" : "current-password";
+  }
+
+  async function submitApplication() {
+    const email = $("sellerAccountEmail").value.trim();
+    const password = $("sellerAccountPassword").value;
+    const ownerName = $("sellerOwnerName").value.trim();
+    const businessName = $("sellerBusinessName").value.trim();
+    const category = $("sellerBusinessCategory").value;
+    const address = $("sellerBusinessAddress").value.trim();
+    const phone = $("sellerBusinessPhone").value.trim();
+    const description = $("sellerBusinessDescription").value.trim();
+    const photo = $("sellerBusinessPhoto").files && $("sellerBusinessPhoto").files[0];
+    if (!email || !password || (authMode === "signup" && !ownerName)) return message("ایمیل، رمز عبور و نام صاحب فروشگاه را کامل کنید.", true);
+    if (password.length < 6) return message("رمز عبور باید حداقل ۶ کاراکتر باشد.", true);
+    if (!businessName || !category || !address || !phone) return message("نام فروشگاه، دسته‌بندی، نشانی و تلفن الزامی است.", true);
+    if (photo && (!["image/jpeg","image/png","image/webp"].includes(photo.type) || photo.size > 5 * 1024 * 1024)) return message("عکس باید JPG یا PNG یا WEBP و حداکثر ۵ مگابایت باشد.", true);
+
+    const submit = $("sellerApplicationSubmit");
+    submit.disabled = true;
+    submit.textContent = "لطفاً صبر کنید...";
+    try {
+      let user;
+      if (authMode === "signup") {
+        const result = await client.auth.signUp({ email, password, options: { data: { full_name: ownerName } } });
+        if (result.error) throw result.error;
+        user = result.data.user;
+        if (!result.data.session) {
+          authMode = "login";
+          updateMode();
+          message("حساب ساخته شد. ابتدا ایمیل را تأیید کنید؛ سپس از همین فرم وارد شوید و درخواست فروشگاه را ارسال کنید.");
+          return;
+        }
+      } else {
+        const result = await client.auth.signInWithPassword({ email, password });
+        if (result.error) throw result.error;
+        user = result.data.user;
+      }
+
+      const profileResult = await client.from("profiles").select("role").eq("id", user.id).maybeSingle();
+      if (profileResult.error) throw profileResult.error;
+      if (!profileResult.data) throw new Error("پروفایل حساب هنوز ساخته نشده است؛ راه‌اندازی خودکار پروفایل‌ها در Supabase باید انجام شود.");
+      if (profileResult.data.role === "admin") throw new Error("با حساب مدیر نمی‌توان درخواست فروشگاه ثبت کرد.");
+
+      const existingResult = await client.from("seller_applications").select("id,status").eq("user_id", user.id).maybeSingle();
+      if (existingResult.error) throw existingResult.error;
+      if (existingResult.data) throw new Error(existingResult.data.status === "pending" ? "درخواست قبلی شما هنوز در انتظار بررسی است." : "برای این حساب قبلاً درخواست ثبت شده است؛ برای پیگیری با مدیریت تماس بگیرید.");
+
+      let photoPath = null;
+      if (photo) {
+        const ext = photo.type === "image/png" ? "png" : photo.type === "image/webp" ? "webp" : "jpg";
+        photoPath = user.id + "/" + crypto.randomUUID() + "." + ext;
+        const upload = await client.storage.from("store-photos").upload(photoPath, photo, {
+          cacheControl: "3600", upsert: false, contentType: photo.type
+        });
+        if (upload.error) throw upload.error;
+      }
+
+      const insert = await client.from("seller_applications").insert({
+        user_id: user.id,
+        business_name: businessName,
+        category,
+        city: "بشرویه",
+        address,
+        phone,
+        description,
+        photo_path: photoPath,
+        status: "pending"
+      });
+      if (insert.error) throw insert.error;
+      message("درخواست همکاری با موفقیت ثبت شد. پس از بررسی مدیریت، نتیجه اعلام می‌شود.");
+      submit.textContent = "درخواست ثبت شد";
+    } catch (error) {
+      console.error(error);
+      const detail = error && error.message ? error.message : "خطای نامشخص";
+      if (detail.includes("seller_applications") || detail.includes("schema cache")) {
+        message("جدول درخواست فروشگاه هنوز در Supabase ساخته نشده است؛ فایل راه‌اندازی این بخش باید اجرا شود.", true);
+      } else {
+        message("ثبت درخواست انجام نشد: " + detail, true);
+      }
+    } finally {
+      submit.disabled = false;
+      if (!$("sellerApplicationMessage").textContent.includes("با موفقیت ثبت شد")) updateMode();
+    }
+  }
+
+  const adminTabs = document.querySelector(".tabs");
+  if (adminTabs && !$("sellerApplicationsTab")) {
+    const tab = document.createElement("button");
+    tab.id = "sellerApplicationsTab";
+    tab.className = "tab";
+    tab.textContent = "درخواست صاحبان فروشگاه";
+    tab.addEventListener("click", function () { window.showAdminTab("sellerApps", tab); });
+    adminTabs.appendChild(tab);
+  }
+
+  const adminContent = $("adminContent");
+  if (adminContent) {
+    adminContent.addEventListener("click", function (event) {
+      const button = event.target.closest('[data-action="seller-application"]');
+      if (!button) return;
+      reviewApplication(button.dataset.id, button.dataset.status);
+    });
+  }
+
+  const originalShowAdminTab = window.showAdminTab;
+  if (typeof originalShowAdminTab === "function") {
+    window.showAdminTab = function (tab, button) {
+      if (tab !== "sellerApps") return originalShowAdminTab(tab, button);
+      if (typeof currentAdminTab !== "undefined") currentAdminTab = "sellerApps";
+      document.querySelectorAll(".tab").forEach(function (item) { item.classList.remove("active"); });
+      (button || $("sellerApplicationsTab")).classList.add("active");
+      renderApplications();
+    };
+  }
+
+  const originalLoadAdminData = window.loadAdminData;
+  if (typeof originalLoadAdminData === "function") {
+    window.loadAdminData = async function () {
+      await originalLoadAdminData();
+      try {
+        const result = await client.from("seller_applications")
+          .select("id,user_id,business_name,category,city,address,phone,description,photo_path,status,created_at")
+          .order("created_at", { ascending: false });
+        if (result.error) throw result.error;
+        applications = result.data || [];
+        if (typeof currentAdminTab !== "undefined" && currentAdminTab === "sellerApps") renderApplications();
+      } catch (error) {
+        console.warn("Seller application table is not ready:", error);
+      }
+    };
+  }
+
+  function renderApplications() {
+    const host = $("adminContent");
+    if (!host) return;
+    const pending = applications.filter(function (item) { return item.status === "pending"; });
+    if (!pending.length) {
+      host.innerHTML = '<div class="empty">درخواست همکاری فروشگاه جدیدی وجود ندارد.</div>';
+      return;
+    }
+    host.innerHTML = pending.map(function (app) {
+      const photoUrl = app.photo_path ? client.storage.from("store-photos").getPublicUrl(app.photo_path).data.publicUrl : "";
+      return '<div class="admin-item">' +
+        (photoUrl ? '<img src="' + safe(photoUrl) + '" alt="عکس فروشگاه" style="width:100%;max-height:190px;object-fit:cover;border-radius:12px">' : '') +
+        '<h3>' + safe(app.business_name) + '</h3>' +
+        '<p>شناسه صاحب حساب: <small>' + safe(app.user_id) + '</small></p>' +
+        '<p>دسته‌بندی: ' + safe(app.category) + ' | شهر: ' + safe(app.city) + '</p>' +
+        '<p>نشانی: ' + safe(app.address) + '</p>' +
+        '<p>تلفن: ' + safe(app.phone) + '</p>' +
+        '<p>معرفی: ' + safe(app.description || "ثبت نشده") + '</p>' +
+        '<p>تاریخ درخواست: ' + new Date(app.created_at).toLocaleDateString("fa-IR") + '</p>' +
+        '<div class="actions"><button class="approve" data-action="seller-application" data-id="' + safe(app.id) + '" data-status="approved">تأیید و انتشار فروشگاه</button>' +
+        '<button class="reject" data-action="seller-application" data-id="' + safe(app.id) + '" data-status="rejected">رد درخواست</button></div></div>';
+    }).join("");
+  }
+
+  async function reviewApplication(id, status) {
+    const app = applications.find(function (item) { return item.id === id; });
+    if (!app) return;
+    const question = status === "approved"
+      ? "با تأیید، فروشگاه با مشخصات ثبت‌شده منتشر و حساب به فروشنده تبدیل می‌شود. ادامه می‌دهید؟"
+      : "درخواست این فروشگاه رد شود؟";
+    if (!confirm(question)) return;
+    try {
+      if (status === "approved") {
+        const found = await client.from("stores").select("id").eq("owner_id", app.user_id).maybeSingle();
+        if (found.error) throw found.error;
+        const storeData = {
+          owner_id: app.user_id, name: app.business_name, category: app.category,
+          city: app.city, address: app.address, phone: app.phone,
+          description: app.description, status: "approved", photo_path: app.photo_path
+        };
+        const saved = found.data
+          ? await client.from("stores").update(storeData).eq("id", found.data.id)
+          : await client.from("stores").insert(storeData);
+        if (saved.error) throw saved.error;
+        const role = await client.from("profiles").update({ role: "seller" }).eq("id", app.user_id);
+        if (role.error) throw role.error;
+      }
+      const updated = await client.from("seller_applications").update({
+        status: status, reviewed_at: new Date().toISOString(),
+        reviewed_by: adminUser.id
+      }).eq("id", id);
+      if (updated.error) throw updated.error;
+      await window.loadAdminData();
+      if (status === "approved") await loadPublicData();
+      showMessage("adminMessage", status === "approved" ? "فروشگاه تأیید و منتشر شد." : "درخواست فروشگاه رد شد.");
+    } catch (error) {
+      console.error(error);
+      showMessage("adminMessage", "خطا در بررسی درخواست فروشگاه: " + error.message, true);
+    }
+  }
+})();
