@@ -237,8 +237,7 @@ let adminDiscounts = [];
 let adminPayments = [];
 let activeCategory = "همه";
 let adminUser = null;
-let currentMemberUser = null;
-let memberAuthMode = "login";
+let currentMemberUser = null;let memberAuthMode = "login";
 let currentAdminTab = "stores";
 
 function safe(value) {
@@ -258,7 +257,7 @@ function showMessage(id, message, isError = false) {
 function renderCategories() {
   $("categoriesGrid").innerHTML = categories.map(item => `
     <div class="category ${activeCategory === item[1] ? "active" : ""}"
-      onclick="selectCategory('${item[1]}')">
+      data-category="${safe(item[1])}">
       <div class="emoji">${item[0]}</div>
       <h3>${item[1]}</h3>
       <p>مشاهده پیشنهادها</p>
@@ -272,7 +271,7 @@ function renderFilters() {
   const names = ["همه", ...categories.map(item => item[1])];
   $("filters").innerHTML = names.map(name => `
     <button class="filter ${activeCategory === name ? "active" : ""}"
-      onclick="selectCategory('${name}')">${name}</button>
+      data-category="${safe(name)}">${name}</button>
   `).join("");
 }
 
@@ -332,7 +331,7 @@ function renderStores() {
         <h3>${safe(store.name)}</h3>
         <p>${safe(store.category)}</p>
         <p>${safe(store.description || "برای آشنایی بیشتر جزئیات را ببینید.")}</p>
-        <button onclick="showStore('${safe(store.id)}')">مشاهده جزئیات</button>
+        <button type="button" data-store-id="${safe(store.id)}">مشاهده جزئیات</button>
       </article>
     `;
   }).join("");
@@ -389,7 +388,41 @@ async function loadPublicData() {
   }
 }
 
+
 $("search").addEventListener("input",renderStores);
+
+// رویدادهای عناصر ساخته‌شده از داده‌ها با delegation؛ بدون قراردادن داده در onclick.
+["categoriesGrid","filters"].forEach(id => {
+  $(id).addEventListener("click", event => {
+    const target = event.target.closest("[data-category]");
+    if (target) selectCategory(target.dataset.category);
+  });
+});
+
+$("storeList").addEventListener("click", event => {
+  const target = event.target.closest("[data-store-id]");
+  if (target) showStore(target.dataset.storeId);
+});
+
+$("adminContent").addEventListener("click", event => {
+  const target = event.target.closest("[data-action]");
+  if (!target) return;
+  const {action,id,status,receiptPath} = {
+    action: target.dataset.action,
+    id: target.dataset.id,
+    status: target.dataset.status,
+    receiptPath: target.dataset.receiptPath
+  };
+  if (action === "store" && id && ["approved","rejected"].includes(status)) {
+    changeStoreStatus(id,status);
+  } else if (action === "discount" && id && ["approved","rejected"].includes(status)) {
+    changeDiscountStatus(id,status);
+  } else if (action === "payment" && id && ["approved","rejected"].includes(status)) {
+    reviewMembershipPayment(id,status);
+  } else if (action === "receipt" && receiptPath) {
+    openPaymentReceipt(receiptPath);
+  }
+});
 
 function openMemberAuth() {
   memberAuthMode = "login";
@@ -477,8 +510,7 @@ async function submitMemberAuth() {
     console.error(error);
     showMessage("memberAuthStatus","خطا: " + error.message,true);
   } finally {
-    submit.disabled = false;
-    updateMemberAuthMode();
+    submit.disabled = false;    updateMemberAuthMode();
   }
 }
 
@@ -718,7 +750,6 @@ async function loadAdminData() {
 
     showAdminTab(currentAdminTab);
     showMessage("adminMessage","اطلاعات مدیریت دریافت شد.");
-
   } catch (error) {
     console.error(error);
     showMessage("adminMessage","خطا در دریافت اطلاعات: " + error.message,true);
@@ -753,8 +784,8 @@ function showAdminTab(tab,button) {
         <p>تلفن: ${safe(s.phone)}</p>
         <p>${safe(s.description)}</p>
         <div class="actions">
-          <button class="approve" onclick="changeStoreStatus('${safe(s.id)}','approved')">تأیید فروشگاه</button>
-          <button class="reject" onclick="changeStoreStatus('${safe(s.id)}','rejected')">رد درخواست</button>
+          <button class="approve" data-action="store" data-id="${safe(s.id)}" data-status="approved">تأیید فروشگاه</button>
+          <button class="reject" data-action="store" data-id="${safe(s.id)}" data-status="rejected">رد درخواست</button>
         </div>
       </div>
     `).join("") : '<div class="empty">درخواست فروشگاه جدیدی وجود ندارد.</div>';
@@ -773,8 +804,8 @@ function showAdminTab(tab,button) {
           <p>توضیحات: ${safe(d.description)}</p>
           <p>حداقل خرید: ${safe(d.minimum_purchase ?? "ندارد")}</p>
           <div class="actions">
-            <button class="approve" onclick="changeDiscountStatus('${safe(d.id)}','approved')">تأیید تخفیف</button>
-            <button class="reject" onclick="changeDiscountStatus('${safe(d.id)}','rejected')">رد تخفیف</button>
+            <button class="approve" data-action="discount" data-id="${safe(d.id)}" data-status="approved">تأیید تخفیف</button>
+            <button class="reject" data-action="discount" data-id="${safe(d.id)}" data-status="rejected">رد تخفیف</button>
           </div>
         </div>
       `;
@@ -793,10 +824,10 @@ function showAdminTab(tab,button) {
         <p>تاریخ واریز: ${safe(p.payment_date || "ثبت نشده")}</p>
         <p>شناسه کاربر: <small>${safe(p.user_id)}</small></p>
         <p>رسید: ${p.receipt_file_path ? "فایل رسید خصوصی ثبت شده است." : "رسیدی ثبت نشده"}</p>
-        ${p.receipt_file_path ? `<div class="actions"><button class="approve" onclick="openPaymentReceipt(decodeURIComponent('${encodeURIComponent(p.receipt_file_path)}'))">مشاهده رسید</button></div>` : ""}
+        ${p.receipt_file_path ? `<div class="actions"><button class="approve" data-action="receipt" data-receipt-path="${safe(p.receipt_file_path)}">مشاهده رسید</button></div>` : ""}
         <div class="actions">
-          <button class="approve" onclick="reviewMembershipPayment('${safe(p.id)}','approved')">تأیید پس از بررسی واریز</button>
-          <button class="reject" onclick="reviewMembershipPayment('${safe(p.id)}','rejected')">رد درخواست</button>
+          <button class="approve" data-action="payment" data-id="${safe(p.id)}" data-status="approved">تأیید پس از بررسی واریز</button>
+          <button class="reject" data-action="payment" data-id="${safe(p.id)}" data-status="rejected">رد درخواست</button>
         </div>
       </div>
     `).join("") : '<div class="empty">درخواست پرداخت در انتظار بررسی وجود ندارد.</div>';
