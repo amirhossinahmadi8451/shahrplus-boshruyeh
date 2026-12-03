@@ -37,6 +37,7 @@ header a{color:white;text-decoration:none}
 .filter.active{background:#174d3a;color:white}
 .stores{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
 .store,.admin-item{background:white;border:1px solid #e2e8e2;border-radius:16px;padding:16px}
+.demo-store{border:2px dashed #c49a45;background:#fffdf6}.demo-label{display:inline-block;background:#fff0c2;color:#76530b;padding:3px 9px;border-radius:8px;font-size:11px;font-weight:bold;margin-bottom:7px}
 .store h3{font-size:16px;margin:5px 0}
 .discount{display:inline-block;background:#e6f4e9;color:#21613b;padding:4px 10px;border-radius:9px;font-size:13px;font-weight:bold}
 .store p,.admin-item p{font-size:13px;color:#78877f}
@@ -232,6 +233,7 @@ const categories = [
 
 let allStores = [];
 let allDiscounts = [];
+const demoStores = [{id:"shahrplus-demo-store",name:"فروشگاه نمونه شهرپلاس",category:"سوپرمارکت",city:"بشرویه",address:"نشانی نمایشی",description:"این فروشگاه کاملاً آزمایشی است و کسب‌وکار واقعی نیست.",is_demo:true}];
 let adminStores = [];
 let adminDiscounts = [];
 let adminPayments = [];
@@ -301,33 +303,29 @@ function getActiveDiscounts(storeId) {
 
 function renderStores() {
   const search = $("search").value.trim().toLowerCase();
-
-  const filtered = allStores.filter(store => {
-    const categoryMatch =
-      activeCategory === "همه" || store.category === activeCategory;
-
-    const searchMatch =
-      !search ||
+  const displayStores = [...allStores, ...demoStores];
+  const filtered = displayStores.filter(store => {
+    const categoryMatch = activeCategory === "همه" || store.category === activeCategory;
+    const searchMatch = !search ||
       String(store.name || "").toLowerCase().includes(search) ||
       String(store.category || "").toLowerCase().includes(search) ||
       String(store.description || "").toLowerCase().includes(search);
-
     return categoryMatch && searchMatch;
   });
 
   if (!filtered.length) {
-    $("storeList").innerHTML =
-      '<div class="empty">هنوز فروشگاه تأییدشده‌ای برای نمایش ثبت نشده است.</div>';
+    $("storeList").innerHTML = '<div class="empty">برای این دسته‌بندی موردی جهت نمایش پیدا نشد.</div>';
     return;
   }
 
   $("storeList").innerHTML = filtered.map(store => {
-    const discounts = getActiveDiscounts(store.id);
+    const isDemo = store.is_demo === true;
+    const discounts = isDemo ? [] : getActiveDiscounts(store.id);
     const best = discounts[0];
-
     return `
-      <article class="store">
-        <span class="discount">${best ? safe(best.discount_percent) + "٪ تخفیف" : "عضو شهرپلاس"}</span>
+      <article class="store ${isDemo ? "demo-store" : ""}">
+        ${isDemo ? '<span class="demo-label">نمونه آزمایشی؛ فروشگاه واقعی نیست</span>' : ""}
+        <span class="discount">${isDemo ? "۱۰٪ تخفیف نمایشی" : (best ? safe(best.discount_percent) + "٪ تخفیف" : "عضو شهرپلاس")}</span>
         <h3>${safe(store.name)}</h3>
         <p>${safe(store.category)}</p>
         <p>${safe(store.description || "برای آشنایی بیشتر جزئیات را ببینید.")}</p>
@@ -338,8 +336,21 @@ function renderStores() {
 }
 
 function showStore(id) {
-  const store = allStores.find(s => s.id === id);
+  const store = allStores.find(s => s.id === id) || demoStores.find(s => s.id === id);
   if (!store) return;
+
+  if (store.is_demo) {
+    alert([
+      "این یک فروشگاه کاملاً نمایشی است و کسب‌وکار واقعی نیست.",
+      "نام: " + store.name,
+      "دسته‌بندی: " + store.category,
+      "توضیحات: " + store.description,
+      "",
+      "تخفیف نمایشی: ۱۰ درصد",
+      "این تخفیف اعتبار خرید ندارد و فقط برای آزمایش نمایش سایت است."
+    ].join("\n"));
+    return;
+  }
 
   const discounts = getActiveDiscounts(id);
   const details = [
@@ -351,7 +362,6 @@ function showStore(id) {
     "پیشنهادهای تخفیف:",
     ...discounts.map(d => d.title + " - " + d.discount_percent + " درصد تخفیف")
   ].join("\n");
-
   alert(details);
 }
 
@@ -378,7 +388,7 @@ async function loadPublicData() {
       "dataStatus",
       allStores.length
         ? "اطلاعات فروشگاه‌ها با موفقیت دریافت شد."
-        : "اتصال برقرار است؛ هنوز فروشگاه تأییدشده‌ای ثبت نشده است."
+        : "اتصال برقرار است؛ هنوز فروشگاه واقعیِ تأییدشده‌ای ثبت نشده است. مورد نمایش‌داده‌شده با برچسب نمونه، آزمایشی است."
     );
   } catch (error) {
     console.error(error);
