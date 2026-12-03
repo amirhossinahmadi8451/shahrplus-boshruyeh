@@ -216,6 +216,7 @@ footer{background:#10382d;color:#dce8df;text-align:center;padding:25px 15px;font
     <input class="field" id="memberPassword" type="password" autocomplete="current-password" placeholder="حداقل ۶ کاراکتر">
     <button class="btn" id="memberAuthSubmit" style="width:100%" onclick="submitMemberAuth()">ورود</button>
     <button class="member-btn" id="memberAuthSwitch" style="width:100%;margin-top:10px" onclick="toggleMemberAuthMode()">حساب ندارید؟ ثبت‌نام کنید</button>
+    <button class="member-btn" id="resendConfirmButton" style="display:none;width:100%;margin-top:10px" onclick="resendMemberConfirmation()">ارسال دوباره ایمیل تأیید</button>
     <div id="memberAuthStatus" class="data-status" aria-live="polite"></div>
   </div>
 </div>
@@ -482,6 +483,32 @@ function updateMemberAuthMode() {
     : "حساب ندارید؟ ثبت‌نام کنید";
 }
 
+async function resendMemberConfirmation() {
+  const email = $("memberEmail").value.trim();
+  if (!email) {
+    showMessage("memberAuthStatus","ابتدا ایمیل حساب خود را وارد کنید.",true);
+    return;
+  }
+  const button = $("resendConfirmButton");
+  button.disabled = true;
+  button.textContent = "در حال ارسال...";
+  try {
+    const {error} = await client.auth.resend({
+      type:"signup",
+      email,
+      options:{emailRedirectTo:"https://amirhossinahmadi8451.github.io/shahrplus-boshruyeh/"}
+    });
+    if (error) throw error;
+    showMessage("memberAuthStatus","درخواست ارسال دوباره ثبت شد. صندوق ورودی و پوشه هرزنامه را بررسی کنید؛ تحویل ایمیل به تنظیمات سرویس ارسال وابسته است.");
+  } catch (error) {
+    console.error(error);
+    showMessage("memberAuthStatus","ارسال دوباره انجام نشد: " + error.message + "؛ ممکن است سرویس ایمیل محدودیت یا تنظیمات ناقص داشته باشد.",true);
+  } finally {
+    button.disabled = false;
+    button.textContent = "ارسال دوباره ایمیل تأیید";
+  }
+}
+
 async function submitMemberAuth() {
   const email = $("memberEmail").value.trim();
   const password = $("memberPassword").value;
@@ -552,9 +579,17 @@ async function submitMemberAuth() {
     }
   } catch (error) {
     console.error(error);
-    showMessage("memberAuthStatus","خطا: " + error.message,true);
+    const resend = $("resendConfirmButton");
+    if (error.code === "email_not_confirmed" || /email not confirmed/i.test(error.message || "")) {
+      resend.style.display = "block";
+      showMessage("memberAuthStatus","این ایمیل هنوز تأیید نشده است. ایمیل را بررسی کنید یا برای درخواست ارسال دوباره، دکمه زیر را بزنید.",true);
+    } else {
+      resend.style.display = "none";
+      showMessage("memberAuthStatus","ورود انجام نشد: " + error.message,true);
+    }
   } finally {
-    submit.disabled = false;    updateMemberAuthMode();
+    submit.disabled = false;
+    updateMemberAuthMode();
   }
 }
 
