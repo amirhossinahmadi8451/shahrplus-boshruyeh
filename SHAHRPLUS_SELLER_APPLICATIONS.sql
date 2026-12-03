@@ -1,7 +1,7 @@
 -- ShahrPlus: seller application workflow (safe additive migration)
 -- Adds a separate application queue. New applicants remain ordinary members
 -- until an administrator explicitly approves them.
--- Does not modify existing stores, memberships, payments, or receipt storage.
+-- Adds seller onboarding while preserving existing memberships, payments, and receipt storage.
 
 BEGIN;
 
@@ -12,7 +12,7 @@ RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = ''
-AS $
+AS $func$
 DECLARE
   v_full_name text;
 BEGIN
@@ -25,7 +25,7 @@ BEGIN
   ON CONFLICT (id) DO NOTHING;
   RETURN NEW;
 END;
-$;
+$func$;
 
 INSERT INTO public.profiles (id, full_name, role, created_at)
 SELECT u.id,
