@@ -185,14 +185,19 @@
     adminTabs.appendChild(tab);
   }
 
-  const adminContent = $("adminContent");
-  if (adminContent) {
-    adminContent.addEventListener("click", function (event) {
-      const button = event.target.closest('[data-action="seller-application"]');
-      if (!button) return;
-      reviewApplication(button.dataset.id, button.dataset.status);
-    });
-  }
+  // Capture approval clicks at document level so dynamic admin cards always work.
+  // Stop the older generic admin handler from swallowing this seller-specific action.
+  document.addEventListener("click", function (event) {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const button = target.closest('[data-action="seller-application"]');
+    if (!button || button.dataset.reviewBusy === "true") return;
+    event.preventDefault();
+    event.stopPropagation();
+    button.dataset.reviewBusy = "true";
+    reviewApplication(button.dataset.id, button.dataset.status, button)
+      .finally(function () { button.dataset.reviewBusy = "false"; });
+  }, true);
 
   const originalShowAdminTab = window.showAdminTab;
   if (typeof originalShowAdminTab === "function") {
@@ -246,17 +251,43 @@
     }).join("");
   }
 
-  async function reviewApplication(id, status) {
+  async function reviewApplication(id, status, button) {
     const app = applications.find(function (item) { return item.id === id; });
-    if (!app) return;
+    if (!app) {
+      showMessage("adminMessage", "درخواست پیدا نشد؛ فهرست را دوباره بارگذاری کنید.", true);
+      return;
+    }
+    if (!adminUser || !adminUser.id) {
+      showMessage("adminMessage", "نشست مدیریت معتبر نیست؛ خارج شوید و دوباره وارد پنل مدیریت شوید.", true);
+      return;
+    }
+    if (status !== "approved" && status !== "rejected") {
+      showMessage("adminMessage", "وضعیت انتخاب‌شده معتبر نیست.", true);
+      return;
+    }
     const question = status === "approved"
       ? "با تأیید، فروشگاه با مشخصات ثبت‌شده منتشر و حساب به فروشنده تبدیل می‌شود. ادامه می‌دهید؟"
       : "درخواست این فروشگاه رد شود؟";
     if (!confirm(question)) return;
+
+    const originalText = button ? button.textContent : "";
+    if (button) {
+      button.disabled = true;
+      button.textContent = "در حال ثبت...";
+    }
+    showMessage("adminMessage", "در حال ثبت نتیجه بررسی فروشگاه...");
     try {
       if (status === "approved") {
-        const found = await client.from("stores").select("id").eq("owner_id", app.user_id).maybeSingle();
+        // A seller may have duplicate store rows from earlier test submissions.
+        // Select the newest row instead of maybeSingle(), which fails on duplicates.
+        const found = await client.from("stores")
+          .select("id")
+          .eq("owner_id", app.user_id)
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
         if (found.error) throw found.error;
+
         const storeData = {
           owner_id: app.user_id, name: app.business_name, category: app.category,
           city: app.city, address: app.address, phone: app.phone,
@@ -266,20 +297,43 @@
           ? await client.from("stores").update(storeData).eq("id", found.data.id)
           : await client.from("stores").insert(storeData);
         if (saved.error) throw saved.error;
-        const role = await client.from("profiles").update({ role: "seller" }).eq("id", app.user_id);
+
+        const role = await client.from("profiles")
+          .update({ role: "seller" })
+          .eq("id", app.user_id);
         if (role.error) throw role.error;
       }
-      const updated = await client.from("seller_applications").update({
-        status: status, reviewed_at: new Date().toISOString(),
-        reviewed_by: adminUser.id
-      }).eq("id", id);
+
+      const updated = await client.from("seller_applications")
+        .update({
+          status: status,
+          reviewed_at: new Date().toISOString(),
+          reviewed_by: adminUser.id
+        })
+        .eq("id", id)
+        .eq("status", "pending")
+        .select("id")
+        .maybeSingle();
       if (updated.error) throw updated.error;
-      await window.loadAdminData();
-      if (status === "approved") await loadPublicData();
-      showMessage("adminMessage", status === "approved" ? "فروشگاه تأیید و منتشر شد." : "درخواست فروشگاه رد شد.");
+      if (!updated.data) throw new Error("این درخواست قبلاً بررسی شده یا دیگر در وضعیت انتظار نیست.");
+
+      if (typeof window.loadAdminData === "function") {
+        await window.loadAdminData();
+      }
+      if (status === "approved" && typeof window.loadPublicData === "function") {
+        await window.loadPublicData();
+      }
+      showMessage("adminMessage", status === "approved"
+        ? "فروشگاه تأیید و منتشر شد."
+        : "درخواست فروشگاه رد شد.");
     } catch (error) {
       console.error(error);
-      showMessage("adminMessage", "خطا در بررسی درخواست فروشگاه: " + error.message, true);
+      showMessage("adminMessage", "خطا در بررسی درخواست فروشگاه: " + (error && error.message ? error.message : "خطای نامشخص"), true);
+    } finally {
+      if (button) {
+        button.disabled = false;
+        button.textContent = originalText;
+      }
     }
   }
 
