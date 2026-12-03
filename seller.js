@@ -280,22 +280,15 @@
       if (status === "approved") {
         // A seller may have duplicate store rows from earlier test submissions.
         // Select the newest row instead of maybeSingle(), which fails on duplicates.
-        const found = await client.from("stores")
-          .select("id")
-          .eq("owner_id", app.user_id)
-          .order("created_at", { ascending: false })
-          .limit(1)
-          .maybeSingle();
-        if (found.error) throw found.error;
-
         const storeData = {
           owner_id: app.user_id, name: app.business_name, category: app.category,
           city: app.city, address: app.address, phone: app.phone,
           description: app.description, status: "approved", photo_path: app.photo_path
         };
-        const saved = found.data
-          ? await client.from("stores").update(storeData).eq("id", found.data.id)
-          : await client.from("stores").insert(storeData);
+        // One store per owner is enforced by stores_owner_id_unique.
+        // Upsert makes repeated or simultaneous approvals idempotent.
+        const saved = await client.from("stores")
+          .upsert(storeData, { onConflict: "owner_id" });
         if (saved.error) throw saved.error;
 
         const role = await client.from("profiles")
