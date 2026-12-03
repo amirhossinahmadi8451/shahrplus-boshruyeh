@@ -488,7 +488,7 @@ async function submitMembershipPayment() {
   const last4 = $("paymentLast4").value.trim();
   const tracking = $("paymentTracking").value.trim();
   const paymentDate = $("paymentDate").value;
-  if (!senderName || !/^\\d{4}$/.test(last4) || !tracking || !paymentDate) {
+  if (!senderName || !/^\d{4}$/.test(last4) || !tracking || !paymentDate) {
     showMessage("paymentStatus","لطفاً همه موارد را کامل وارد کنید؛ چهار رقم آخر کارت باید عدد باشد.",true);
     return;
   }
@@ -564,7 +564,7 @@ async function showMemberPanel() {
       const end = new Date(active.ends_at).toLocaleDateString("fa-IR");
       showMessage("memberStatus","عضویت شما فعال است؛ از " + start + " تا " + end);
     } else {
-      showMessage("memberStatus","هنوز عضویت فعال ندارید. بخش پرداخت و خرید عضویت به‌زودی تکمیل می‌شود.");
+      showMessage("memberStatus","هنوز عضویت فعالی ندارید. می‌توانید از بخش پایین، عضویت ۶ ماهه را خریداری کنید.");
     }
     await loadMyMembershipPayments();
   } catch (error) {
