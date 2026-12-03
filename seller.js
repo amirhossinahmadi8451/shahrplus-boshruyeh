@@ -521,10 +521,10 @@
               if (!data.valid) {
                 showScanResult(data.message || "عضویت معتبر نیست؛ تخفیف اعمال نشود.", "error");
               } else if (!data.discount_available) {
-                showScanResult("عضویت مشتری معتبر است، اما برای این فروشگاه هنوز تخفیف فعالی ثبت نشده است.", "warning");
+                showScanResult("عضویت معتبر است؛ تخفیف فعالی ندارد.", "warning");
               } else {
                 const percent = Number(data.discount_percent).toLocaleString("fa-IR");
-                showScanResult("✓ تخفیف " + percent + "٪ اعمال شود | " + (data.discount_title || "تخفیف شهرپلاس") + " | ثبت شد", "success");
+                showScanResult("عضویت معتبر است\n" + percent + "٪ تخفیف", "success");
               }
             } catch (error) {
               console.error("ShahrPlus redemption failed:", error);
