@@ -14,6 +14,9 @@ header{background:#10382d;color:white;padding:16px 20px;display:flex;justify-con
 .logo{font-size:25px;font-weight:bold}
 .logo span{color:#dfc17b}
 header a{color:white;text-decoration:none}
+.header-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.header-actions .btn{margin:0}
+.member-btn{background:#f4f7f4;color:#174d3a;border:0;border-radius:12px;padding:11px 15px;font-weight:bold;cursor:pointer}
 .hero{background:linear-gradient(140deg,#10382d,#21634c);color:white;text-align:center;padding:55px 20px}
 .hero h1{font-size:28px;margin:0}
 .hero p{color:#dce9e1}
@@ -68,8 +71,11 @@ footer{background:#10382d;color:#dce8df;text-align:center;padding:25px 15px;font
 
 <header>
   <div class="logo">شهر<span>+</span>پلاس</div>
-  <a href="#stores">فروشگاه‌ها</a>
-  <button class="btn" onclick="openLogin()">ورود مدیر</button>
+  <div class="header-actions">
+    <a href="#stores">فروشگاه‌ها</a>
+    <button class="member-btn" onclick="openMemberAuth()">ورود / عضویت</button>
+    <button class="btn" onclick="openLogin()">ورود مدیر</button>
+  </div>
 </header>
 
 <section class="hero">
@@ -126,11 +132,43 @@ footer{background:#10382d;color:#dce8df;text-align:center;padding:25px 15px;font
   <div id="adminContent"></div>
 </section>
 
+<section class="container" id="memberPanel" style="display:none">
+  <div class="admin-top">
+    <h2>حساب شهروندی من</h2>
+    <p id="memberGreeting">به شهرپلاس خوش آمدید</p>
+    <button class="btn logout" onclick="logoutMember()">خروج از حساب</button>
+  </div>
+  <div class="notice">
+    <h3>وضعیت عضویت سالانه</h3>
+    <div id="memberStatus" class="data-status">در حال دریافت وضعیت عضویت...</div>
+    <p class="muted">پس از تکمیل مراحل پرداخت و تأیید واریز توسط مدیریت، عضویت شما فعال می‌شود.</p>
+  </div>
+</section>
+
 <footer>
   <strong>شهرپلاس | باشگاه تخفیف بشرویه</strong>
   <p>یک تجربه خرید بهتر برای همه</p>
   <small>© تمامی حقوق برای شهرپلاس محفوظ است.</small>
 </footer>
+
+<div class="modal-bg" id="memberAuthModal">
+  <div class="modal">
+    <button class="close" onclick="closeMemberAuth()">×</button>
+    <h3 id="memberAuthTitle">ورود به شهرپلاس</h3>
+    <p class="muted" id="memberAuthHint">برای استفاده از خدمات شهرپلاس وارد حساب خود شوید.</p>
+    <div id="memberNameWrap" style="display:none">
+      <label for="memberName">نام و نام خانوادگی</label>
+      <input class="field" id="memberName" type="text" autocomplete="name" placeholder="نام و نام خانوادگی">
+    </div>
+    <label for="memberEmail">ایمیل</label>
+    <input class="field" id="memberEmail" type="email" autocomplete="email" placeholder="ایمیل">
+    <label for="memberPassword">رمز عبور</label>
+    <input class="field" id="memberPassword" type="password" autocomplete="current-password" placeholder="حداقل ۶ کاراکتر">
+    <button class="btn" id="memberAuthSubmit" style="width:100%" onclick="submitMemberAuth()">ورود</button>
+    <button class="member-btn" id="memberAuthSwitch" style="width:100%;margin-top:10px" onclick="toggleMemberAuthMode()">حساب ندارید؟ ثبت‌نام کنید</button>
+    <div id="memberAuthStatus" class="data-status" aria-live="polite"></div>
+  </div>
+</div>
 
 <div class="modal-bg" id="loginModal">
   <div class="modal">
@@ -175,6 +213,8 @@ let adminDiscounts = [];
 let adminPayments = [];
 let activeCategory = "همه";
 let adminUser = null;
+let currentMemberUser = null;
+let memberAuthMode = "login";
 let currentAdminTab = "stores";
 
 function safe(value) {
@@ -326,6 +366,132 @@ async function loadPublicData() {
 }
 
 $("search").addEventListener("input",renderStores);
+
+function openMemberAuth() {
+  memberAuthMode = "login";
+  updateMemberAuthMode();
+  $("memberAuthModal").style.display = "flex";
+  $("memberAuthStatus").textContent = "";
+}
+
+function closeMemberAuth() {
+  $("memberAuthModal").style.display = "none";
+}
+
+function toggleMemberAuthMode() {
+  memberAuthMode = memberAuthMode === "login" ? "signup" : "login";
+  updateMemberAuthMode();
+  $("memberAuthStatus").textContent = "";
+}
+
+function updateMemberAuthMode() {
+  const signup = memberAuthMode === "signup";
+  $("memberAuthTitle").textContent = signup ? "ساخت حساب شهروندی" : "ورود به شهرپلاس";
+  $("memberAuthHint").textContent = signup
+    ? "برای ساخت حساب، نام، ایمیل و یک رمز عبور وارد کنید."
+    : "با ایمیل و رمز عبور وارد حساب شهروندی خود شوید.";
+  $("memberNameWrap").style.display = signup ? "block" : "none";
+  $("memberPassword").autocomplete = signup ? "new-password" : "current-password";
+  $("memberAuthSubmit").textContent = signup ? "ساخت حساب" : "ورود";
+  $("memberAuthSwitch").textContent = signup
+    ? "قبلاً حساب ساخته‌اید؟ وارد شوید"
+    : "حساب ندارید؟ ثبت‌نام کنید";
+}
+
+async function submitMemberAuth() {
+  const email = $("memberEmail").value.trim();
+  const password = $("memberPassword").value;
+  const fullName = $("memberName").value.trim();
+
+  if (!email || !password || (memberAuthMode === "signup" && !fullName)) {
+    showMessage("memberAuthStatus","لطفاً همه اطلاعات لازم را وارد کنید.",true);
+    return;
+  }
+  if (password.length < 6) {
+    showMessage("memberAuthStatus","رمز عبور باید حداقل ۶ کاراکتر باشد.",true);
+    return;
+  }
+
+  const submit = $("memberAuthSubmit");
+  submit.disabled = true;
+  submit.textContent = "لطفاً صبر کنید...";
+
+  try {
+    if (memberAuthMode === "signup") {
+      const {data,error} = await client.auth.signUp({
+        email,
+        password,
+        options:{data:{full_name:fullName}}
+      });
+      if (error) throw error;
+
+      if (data.session) {
+        const {data:profile} = await client.from("profiles")
+          .select("role").eq("id",data.user.id).maybeSingle();
+        if (profile?.role === "admin") throw new Error("این ایمیل برای حساب مدیریت استفاده شده است.");
+        currentMemberUser = data.user;
+        closeMemberAuth();
+        await showMemberPanel();
+      } else {
+        showMessage("memberAuthStatus","حساب ساخته شد. اگر تأیید ایمیل فعال باشد، لینک تأیید به ایمیل شما ارسال می‌شود؛ پس از تأیید، از همین قسمت وارد شوید.");
+      }
+    } else {
+      const {data,error} = await client.auth.signInWithPassword({email,password});
+      if (error) throw error;
+      const {data:profile,error:profileError} = await client.from("profiles")
+        .select("role").eq("id",data.user.id).maybeSingle();
+      if (profileError) throw profileError;
+      if (profile?.role === "admin") {
+        await client.auth.signOut();
+        throw new Error("این حساب مدیر است؛ از دکمه ورود مدیر استفاده کنید.");
+      }
+      currentMemberUser = data.user;
+      closeMemberAuth();
+      await showMemberPanel();
+    }
+  } catch (error) {
+    console.error(error);
+    showMessage("memberAuthStatus","خطا: " + error.message,true);
+  } finally {
+    submit.disabled = false;
+    updateMemberAuthMode();
+  }
+}
+
+async function showMemberPanel() {
+  if (!currentMemberUser) return;
+  $("publicSite").style.display = "none";
+  $("adminPanel").style.display = "none";
+  $("memberPanel").style.display = "block";
+  const name = currentMemberUser.user_metadata?.full_name || currentMemberUser.email || "شهروند";
+  $("memberGreeting").textContent = "خوش آمدید، " + name;
+  showMessage("memberStatus","در حال بررسی وضعیت عضویت...");
+  try {
+    const {data,error} = await client.from("memberships")
+      .select("starts_at,ends_at,status")
+      .eq("user_id",currentMemberUser.id)
+      .order("ends_at",{ascending:false});
+    if (error) throw error;
+    const active = (data || []).find(m => m.status === "active" && new Date(m.ends_at) > new Date());
+    if (active) {
+      const start = new Date(active.starts_at).toLocaleDateString("fa-IR");
+      const end = new Date(active.ends_at).toLocaleDateString("fa-IR");
+      showMessage("memberStatus","عضویت شما فعال است؛ از " + start + " تا " + end);
+    } else {
+      showMessage("memberStatus","هنوز عضویت فعال ندارید. بخش پرداخت و خرید عضویت به‌زودی تکمیل می‌شود.");
+    }
+  } catch (error) {
+    console.error(error);
+    showMessage("memberStatus","حساب شما ساخته شده، اما دریافت وضعیت عضویت با خطا روبه‌رو شد: " + error.message,true);
+  }
+}
+
+async function logoutMember() {
+  await client.auth.signOut();
+  currentMemberUser = null;
+  $("memberPanel").style.display = "none";
+  $("publicSite").style.display = "block";
+}
 
 function openLogin() {
   $("loginModal").style.display = "flex";
@@ -601,14 +767,20 @@ async function restoreAdminSession() {
       .from("profiles")
       .select("role")
       .eq("id",user.id)
-      .single();
+      .maybeSingle();
 
-    if (profileError || profile?.role !== "admin") return;
+    if (profileError) return;
 
-    adminUser = user;
-    $("publicSite").style.display = "none";
-    $("adminPanel").style.display = "block";
-    await loadAdminData();
+    if (profile?.role === "admin") {
+      adminUser = user;
+      $("publicSite").style.display = "none";
+      $("memberPanel").style.display = "none";
+      $("adminPanel").style.display = "block";
+      await loadAdminData();
+    } else {
+      currentMemberUser = user;
+      await showMemberPanel();
+    }
 
   } catch (error) {
     console.error(error);
