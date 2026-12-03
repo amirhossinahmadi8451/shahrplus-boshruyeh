@@ -233,7 +233,7 @@ footer{background:#10382d;color:#dce8df;text-align:center;padding:25px 15px;font
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script>
+
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <script>
 const SUPABASE_URL = "https://ppwwrdexukgwwkgevyra.supabase.co";
@@ -666,6 +666,34 @@ async function loadMyMembershipPayments() {
   }
 }
 
+async function ensureQRCodeLibrary() {
+  if (window.QRCode?.toCanvas) return window.QRCode;
+  const sources = [
+    "https://unpkg.com/qrcode@1.5.4/build/qrcode.min.js",
+    "https://fastly.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js",
+    "https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"
+  ];
+  for (const src of sources) {
+    try {
+      await new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = src;
+        script.async = true;
+        script.onload = resolve;
+        script.onerror = () => {
+          script.remove();
+          reject(new Error("QR source unavailable"));
+        };
+        document.head.appendChild(script);
+      });
+      if (window.QRCode?.toCanvas) return window.QRCode;
+    } catch (error) {
+      console.warn("QR library source failed:", src);
+    }
+  }
+  throw new Error("بارگذاری کتابخانه QR از چند منبع ناموفق بود. اتصال اینترنت یا VPN را بررسی و دوباره تلاش کنید.");
+}
+
 async function renderDigitalMembershipCard(membership, memberName) {
   const section = $("digitalCardSection");
   section.style.display = "block";
@@ -682,10 +710,8 @@ async function renderDigitalMembershipCard(membership, memberName) {
     $("memberCardName").textContent = memberName;
     $("memberCardValidity").textContent =
       "اعتبار تا " + new Date(membership.ends_at).toLocaleDateString("fa-IR");
-    if (!window.QRCode?.toCanvas) {
-      throw new Error("کتابخانه ساخت QR بارگذاری نشد؛ صفحه را دوباره باز کنید.");
-    }
-    await QRCode.toCanvas($("memberQr"), card.card_token, {
+    const qrLibrary = await ensureQRCodeLibrary();
+    await qrLibrary.toCanvas($("memberQr"), card.card_token, {
       width:134, margin:1, errorCorrectionLevel:"M",
       color:{dark:"#10382d",light:"#ffffff"}
     });
