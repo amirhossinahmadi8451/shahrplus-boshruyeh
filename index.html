@@ -233,7 +233,7 @@ const categories = [
 
 let allStores = [];
 let allDiscounts = [];
-const demoStores = [{id:"shahrplus-demo-store",name:"فروشگاه نمونه شهرپلاس",category:"سوپرمارکت",city:"بشرویه",address:"نشانی نمایشی",description:"این فروشگاه کاملاً آزمایشی است و کسب‌وکار واقعی نیست.",is_demo:true}];
+const demoStores = [];
 let adminStores = [];
 let adminDiscounts = [];
 let adminPayments = [];
@@ -303,7 +303,7 @@ function getActiveDiscounts(storeId) {
 
 function renderStores() {
   const search = $("search").value.trim().toLowerCase();
-  const displayStores = [...allStores, ...demoStores];
+  const displayStores = [...allStores];
   const filtered = displayStores.filter(store => {
     const categoryMatch = activeCategory === "همه" || store.category === activeCategory;
     const searchMatch = !search ||
