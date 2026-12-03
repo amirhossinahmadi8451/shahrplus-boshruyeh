@@ -324,6 +324,15 @@
     };
   }
 
-  // Refresh once after the module hooks are installed.
+  // Refresh public data after the module hooks are installed.
   if (typeof window.loadPublicData === "function") window.loadPublicData();
+
+  // If an administrator session was restored by index.html before this
+  // module loaded, reload the admin data now so seller applications appear.
+  const adminPanel = $("adminPanel");
+  if (adminPanel && adminPanel.style.display !== "none" &&
+      typeof adminUser !== "undefined" && adminUser &&
+      typeof window.loadAdminData === "function") {
+    window.loadAdminData();
+  }
 })();
