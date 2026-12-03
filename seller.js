@@ -408,18 +408,22 @@
       panel.className = "container";
       document.body.insertBefore(panel, document.querySelector("footer"));
     }
+    await stopSellerScanner();
+    sellerScanner = null;
     panel.style.display = "block";
     panel.replaceChildren();
+
     const top = document.createElement("div");
     top.className = "admin-top";
     panel.appendChild(top);
-    sellerText("h2", "پنل اختصاصی فروشگاه", top);
-    sellerText("p", "مدیریت عضویت مشتریان و بررسی کارت شهرپلاس", top);
-    const logout = sellerText("button", "خروج از حساب فروشگاه", top);
+    sellerText("h2", "شهرپلاس | حالت صندوق", top);
+    sellerText("p", "فقط QR کارت مشتری را اسکن کنید؛ بقیه مراحل خودکار انجام می‌شود.", top);
+    const logout = sellerText("button", "خروج مدیر فروشگاه", top);
     logout.className = "btn logout";
     logout.type = "button";
     logout.addEventListener("click", async function () {
       await stopSellerScanner();
+      sellerScanner = null;
       await client.auth.signOut();
       currentMemberUser = null;
       panel.style.display = "none";
@@ -439,79 +443,127 @@
       return;
     }
     const store = storeResult.data;
-    status.textContent = "فروشگاه فعال: " + store.name + " | " + store.category;
+    status.textContent = "صندوق فعال: " + store.name + " | " + store.category;
+
     const card = document.createElement("div");
     card.className = "notice";
     panel.appendChild(card);
-    sellerText("h3", "اعتبارسنجی کارت عضویت", card);
-    sellerText("p", "QR کارت مشتری را با دوربین گوشی اسکن کنید. سامانه اعتبار عضویت را مستقیماً از پایگاه داده بررسی می‌کند.", card);
+    sellerText("h3", "اسکن کارت عضویت", card);
+    sellerText("p", "دوربین را یک‌بار روشن کنید. برای مشتری‌های بعدی نیازی به توقف یا شروع دوباره نیست.", card);
+
     const scannerBox = document.createElement("div");
     scannerBox.id = "sellerQrReader";
-    scannerBox.style.cssText = "width:100%;max-width:420px;margin:15px auto;overflow:hidden;border-radius:14px";
+    scannerBox.style.cssText = "width:100%;max-width:420px;margin:15px auto;overflow:hidden;border-radius:14px;background:#102f26";
     card.appendChild(scannerBox);
+
     const controls = document.createElement("div");
     controls.className = "actions";
     card.appendChild(controls);
-    const start = sellerText("button", "شروع اسکن با دوربین", controls);
-    start.className = "action";
-    const stop = sellerText("button", "توقف دوربین", controls);
-    stop.className = "action";
-    stop.disabled = true;
-    const resultBox = sellerText("div", "هنوز کارتی اسکن نشده است.", card);
-    resultBox.className = "data-status";
-    resultBox.setAttribute("aria-live","polite");
+    const startButton = sellerText("button", "روشن‌کردن دوربین صندوق", controls);
+    startButton.className = "action";
+    startButton.type = "button";
+    const stopButton = sellerText("button", "توقف دوربین", controls);
+    stopButton.className = "action";
+    stopButton.type = "button";
+    stopButton.disabled = true;
 
-    start.addEventListener("click", async function () {
-      start.disabled = true;
-      resultBox.textContent = "در حال راه‌اندازی دوربین...";
+    const resultBox = sellerText("div", "صندوق آماده راه‌اندازی است.", card);
+    resultBox.className = "data-status";
+    resultBox.style.cssText = "padding:20px;border-radius:16px;font-size:17px;font-weight:bold;min-height:76px;display:flex;align-items:center;justify-content:center;text-align:center";
+    resultBox.setAttribute("aria-live", "assertive");
+
+    let scanBusy = false;
+    let lastToken = "";
+    let lastScanAt = 0;
+
+    function showScanResult(message, kind) {
+      resultBox.textContent = message;
+      if (kind === "success") {
+        resultBox.style.background = "#e2f5e8";
+        resultBox.style.color = "#175a31";
+      } else if (kind === "warning") {
+        resultBox.style.background = "#fff4d6";
+        resultBox.style.color = "#805b08";
+      } else {
+        resultBox.style.background = "#fde8e8";
+        resultBox.style.color = "#9a2828";
+      }
+    }
+
+    startButton.addEventListener("click", async function () {
+      if (sellerScannerRunning) return;
+      startButton.disabled = true;
+      showScanResult("در حال فعال‌سازی دوربین...", "warning");
       try {
         if (!window.Html5Qrcode) throw new Error("ابزار اسکن بارگذاری نشده؛ اینترنت را بررسی و صفحه را تازه‌سازی کنید.");
         if (!sellerScanner) sellerScanner = new Html5Qrcode("sellerQrReader");
         await sellerScanner.start(
           { facingMode: "environment" },
-          { fps: 10, qrbox: { width: 230, height: 230 }, aspectRatio: 1 },
+          { fps: 12, qrbox: { width: 230, height: 230 }, aspectRatio: 1 },
           async function (decodedText) {
-            await stopSellerScanner();
-            stop.disabled = true;
+            const token = decodedText.trim();
+            const now = Date.now();
+            if (scanBusy || (token === lastToken && now - lastScanAt < 2500)) return;
+            scanBusy = true;
+            lastToken = token;
+            lastScanAt = now;
+
             const tokenPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-            if (!tokenPattern.test(decodedText.trim())) {
-              resultBox.textContent = "این QR مربوط به کارت عضویت شهرپلاس نیست.";
-              start.disabled = false;
+            if (!tokenPattern.test(token)) {
+              showScanResult("این QR مربوط به کارت عضویت شهرپلاس نیست.", "error");
+              window.setTimeout(function () { scanBusy = false; }, 1400);
               return;
             }
-            resultBox.textContent = "کد دریافت شد؛ در حال بررسی اعتبار عضویت...";
+
+            showScanResult("در حال بررسی کارت و ثبت تخفیف...", "warning");
             try {
-              const check = await client.rpc("verify_membership_card", { p_token: decodedText.trim() });
-              if (check.error) throw check.error;
-              const data = check.data || {};
-              resultBox.textContent = data.valid
-                ? "عضویت معتبر است | شماره کارت: " + data.card_number + " | اعتبار تا: " + new Date(data.valid_until).toLocaleDateString("fa-IR")
-                : (data.message || "عضویت معتبر نیست") + (data.card_number ? " | شماره کارت: " + data.card_number : "");
-              resultBox.style.background = data.valid ? "#e2f5e8" : "#fde8e8";
-              resultBox.style.color = data.valid ? "#175a31" : "#9a2828";
+              const redemption = await client.rpc("redeem_membership_discount", { p_token: token });
+              if (redemption.error) throw redemption.error;
+              const data = redemption.data || {};
+
+              if (!data.valid) {
+                showScanResult(data.message || "عضویت معتبر نیست؛ تخفیف اعمال نشود.", "error");
+              } else if (!data.discount_available) {
+                showScanResult("عضویت مشتری معتبر است، اما برای این فروشگاه هنوز تخفیف فعالی ثبت نشده است.", "warning");
+              } else {
+                const percent = Number(data.discount_percent).toLocaleString("fa-IR");
+                showScanResult("✓ تخفیف " + percent + "٪ اعمال شود | " + (data.discount_title || "تخفیف شهرپلاس") + " | ثبت شد", "success");
+              }
             } catch (error) {
-              resultBox.textContent = "خطا در بررسی کارت: " + error.message;
-              resultBox.style.background = "#fde8e8";
-              resultBox.style.color = "#9a2828";
+              console.error("ShahrPlus redemption failed:", error);
+              showScanResult("اتصال یا اعتبارسنجی ناموفق بود؛ تخفیف را خودکار تأیید نکنید. دوباره تلاش کنید.", "error");
+            } finally {
+              window.setTimeout(function () {
+                scanBusy = false;
+                if (sellerScannerRunning && resultBox.isConnected) {
+                  // Keep the last result visible; the camera remains ready for the next customer.
+                }
+              }, 1800);
             }
-            start.disabled = false;
           },
           function () {}
         );
         sellerScannerRunning = true;
-        stop.disabled = false;
-        resultBox.textContent = "دوربین فعال است؛ QR کارت را مقابل دوربین بگیرید.";
+        stopButton.disabled = false;
+        startButton.textContent = "دوربین روشن است";
+        showScanResult("دوربین روشن است؛ QR کارت مشتری بعدی را مقابل دوربین بگیرید.", "success");
       } catch (error) {
-        resultBox.textContent = "امکان فعال‌سازی دوربین وجود ندارد: " + error.message + "؛ مجوز دوربین مرورگر را بررسی کنید.";
-        start.disabled = false;
+        console.error(error);
+        showScanResult("دوربین فعال نشد: " + error.message + "؛ مجوز دوربین مرورگر را بررسی کنید.", "error");
+        startButton.disabled = false;
       }
     });
-    stop.addEventListener("click", async function () {
+
+    stopButton.addEventListener("click", async function () {
       await stopSellerScanner();
-      stop.disabled = true;
-      start.disabled = false;
-      resultBox.textContent = "اسکن متوقف شد.";
+      stopButton.disabled = true;
+      startButton.disabled = false;
+      startButton.textContent = "روشن‌کردن دوربین صندوق";
+      showScanResult("دوربین متوقف شد.", "warning");
     });
+
+    const note = sellerText("p", "برای استفاده روزانه، همین صفحه را روی گوشی ثابت پشت صندوق باز نگه دارید. مدیر فروشگاه یک‌بار وارد می‌شود؛ صندوق‌دار فقط کارت‌ها را اسکن می‌کند.", panel);
+    note.className = "muted";
   }
 
   window.showSellerPanel = showSellerPanel;
