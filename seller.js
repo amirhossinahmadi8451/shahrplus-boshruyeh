@@ -474,7 +474,6 @@
 
     let scanBusy = false;
     let lastToken = "";
-    let lastScanAt = 0;
 
     function showScanResult(message, kind) {
       resultBox.textContent = message;
@@ -502,11 +501,9 @@
           { fps: 12, qrbox: { width: 230, height: 230 }, aspectRatio: 1 },
           async function (decodedText) {
             const token = decodedText.trim();
-            const now = Date.now();
-            if (scanBusy || (token === lastToken && now - lastScanAt < 2500)) return;
+            if (scanBusy || token === lastToken) return;
             scanBusy = true;
             lastToken = token;
-            lastScanAt = now;
 
             const tokenPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
             if (!tokenPattern.test(token)) {
