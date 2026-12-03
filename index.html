@@ -392,11 +392,16 @@ async function loadPublicData() {
 $("search").addEventListener("input",renderStores);
 
 // رویدادهای عناصر ساخته‌شده از داده‌ها با delegation؛ بدون قراردادن داده در onclick.
-["categoriesGrid","filters"].forEach(id => {
-  $(id).addEventListener("click", event => {
-    const target = event.target.closest("[data-category]");
-    if (target) selectCategory(target.dataset.category);
-  });
+$("categoriesGrid").addEventListener("click", event => {
+  const target = event.target.closest("[data-category]");
+  if (!target) return;
+  selectCategory(target.dataset.category);
+  $("stores").scrollIntoView({behavior:"smooth",block:"start"});
+});
+
+$("filters").addEventListener("click", event => {
+  const target = event.target.closest("[data-category]");
+  if (target) selectCategory(target.dataset.category);
 });
 
 $("storeList").addEventListener("click", event => {
