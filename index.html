@@ -234,6 +234,7 @@ footer{background:#10382d;color:#dce8df;text-align:center;padding:25px 15px;font
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <script>
 const SUPABASE_URL = "https://ppwwrdexukgwwkgevyra.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_wgUJe4lb8li66KOGoia2oA_7o83o1mf";
@@ -530,7 +531,12 @@ async function submitMemberAuth() {
       }
       currentMemberUser = data.user;
       closeMemberAuth();
-      await showMemberPanel();
+      if (profile?.role === "seller") {
+        if (typeof window.showSellerPanel !== "function") throw new Error("پنل فروشگاه‌دار بارگذاری نشد؛ صفحه را تازه‌سازی کنید.");
+        await window.showSellerPanel();
+      } else {
+        await showMemberPanel();
+      }
     }
   } catch (error) {
     console.error(error);
@@ -1001,6 +1007,9 @@ async function restoreAdminSession() {
       $("memberPanel").style.display = "none";
       $("adminPanel").style.display = "block";
       await loadAdminData();
+    } else if (profile?.role === "seller") {
+      currentMemberUser = user;
+      if (typeof window.showSellerPanel === "function") await window.showSellerPanel();
     } else {
       currentMemberUser = user;
       await showMemberPanel();
