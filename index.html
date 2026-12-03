@@ -323,7 +323,7 @@ function renderStores() {
     const discounts = getActiveDiscounts(store.id);
     const best = discounts[0];
     return `
-      <article class="store ${isDemo ? "demo-store" : ""}">
+      <article class="store">
         <span class="discount">${best ? safe(best.discount_percent) + "٪ تخفیف" : "عضو شهرپلاس"}</span>
         <h3>${safe(store.name)}</h3>
         <p>${safe(store.category)}</p>
