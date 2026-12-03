@@ -305,9 +305,6 @@ async function loadPublicData() {
 
     if (storesResult.error) throw storesResult.error;
     if (discountsResult.error) throw discountsResult.error;
-    if (paymentsResult.error) throw paymentsResult.error;
-
-    adminPayments = paymentsResult.data || [];
 
     allStores = storesResult.data || [];
     allDiscounts = discountsResult.data || [];
@@ -406,7 +403,9 @@ async function loadAdminData() {
 
     if (storesResult.error) throw storesResult.error;
     if (discountsResult.error) throw discountsResult.error;
+    if (paymentsResult.error) throw paymentsResult.error;
 
+    adminPayments = paymentsResult.data || [];
     adminStores = storesResult.data || [];
     adminDiscounts = discountsResult.data || [];
 
