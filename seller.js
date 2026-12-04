@@ -9,7 +9,7 @@
     const button = document.createElement("button");
     button.id = "openSellerRegistration";
     button.className = "member-btn";
-    button.textContent = "ثبت‌نام فروشگاه";
+    button.textContent = "معرفی کسب‌وکار";
     button.addEventListener("click", openModal);
     header.insertBefore(button, header.firstChild);
   }
@@ -20,17 +20,20 @@
   modal.innerHTML = [
     '<div class="modal">',
     '<button class="close" type="button" id="sellerClose">×</button>',
-    '<h3 id="sellerHeading">ثبت‌نام صاحب فروشگاه</h3>',
-    '<p class="muted" id="sellerIntro">برای فروشگاه خود حساب جداگانه بسازید و درخواست همکاری ارسال کنید.</p>',
+    '<h3 id="sellerHeading">معرفی کسب‌وکار در شهرپلاس</h3>',
+    '<p class="muted" id="sellerIntro">محصول یا خدماتت را به مردم بشرویه معرفی کن؛ حتی اگر مغازه نداری.</p>',
     '<div id="sellerNameField"><label for="sellerOwnerName">نام و نام خانوادگی صاحب فروشگاه</label><input class="field" id="sellerOwnerName" maxlength="100" placeholder="نام صاحب فروشگاه"></div>',
     '<label for="sellerAccountEmail">ایمیل حساب</label><input class="field" id="sellerAccountEmail" type="email" autocomplete="email" placeholder="ایمیل">',
     '<label for="sellerAccountPassword">رمز عبور</label><input class="field" id="sellerAccountPassword" type="password" placeholder="حداقل ۶ کاراکتر">',
     '<div class="notice" style="margin-top:14px">',
-    '<h4>اطلاعات فروشگاه</h4>',
+    '<h4>اطلاعات کسب‌وکار</h4>',
+    '<label for="sellerBusinessType">نوع فعالیت</label><select class="field" id="sellerBusinessType"><option value="home">کسب‌وکار خانگی</option><option value="online">فروشگاه یا خدمات آنلاین</option><option value="physical">فروشگاه حضوری</option></select>',
     '<label for="sellerBusinessName">نام فروشگاه</label><input class="field" id="sellerBusinessName" maxlength="120" placeholder="نام فروشگاه">',
-    '<label for="sellerBusinessCategory">دسته‌بندی</label><select class="field" id="sellerBusinessCategory"><option value="">انتخاب کنید</option><option>سوپرمارکت</option><option>رستوران و غذا</option><option>پوشاک</option><option>آرایش و زیبایی</option><option>خدمات فنی</option><option>سلامت و درمان</option><option>آموزش</option><option>خانه و ساختمان</option><option>خدمات خودرو</option></select>',
-    '<label for="sellerBusinessAddress">نشانی دقیق</label><textarea class="field" id="sellerBusinessAddress" rows="2" maxlength="500" placeholder="نشانی فروشگاه در بشرویه"></textarea>',
-    '<label for="sellerBusinessPhone">شماره تماس</label><input class="field" id="sellerBusinessPhone" type="tel" maxlength="30" placeholder="شماره تماس فروشگاه">',
+    '<label for="sellerBusinessCategory">دسته‌بندی فعالیت</label><select class="field" id="sellerBusinessCategory"><option value="">انتخاب کنید</option><option>غذا و محصولات خانگی</option><option>کیک و شیرینی</option><option>پوشاک و اکسسوری</option><option>زیبایی و مراقبت</option><option>صنایع‌دستی و هنری</option><option>آموزش و مشاوره</option><option>طراحی و خدمات دیجیتال</option><option>فروش آنلاین</option><option>سوپرمارکت و مواد غذایی</option><option>خدمات فنی</option><option>سلامت و درمان</option><option>خانه و ساختمان</option><option>خدمات خودرو</option><option>سایر</option></select>',
+    '<label for="sellerBusinessAddress">نشانی یا محدوده فعالیت <span class="muted">(اختیاری برای کسب‌وکارهای خانگی و آنلاین)</span></label><textarea class="field" id="sellerBusinessAddress" rows="2" maxlength="500" placeholder="مثلاً ارسال از منزل در بشرویه یا محدوده تحویل سفارش"></textarea>',
+    '<label for="sellerBusinessPhone">شماره تماس یا سفارش</label><input class="field" id="sellerBusinessPhone" type="tel" maxlength="30" placeholder="شماره‌ای برای ارتباط مشتری">',
+    '<label for="sellerWhatsappPhone">شماره واتساپ (اختیاری)</label><input class="field" id="sellerWhatsappPhone" type="tel" maxlength="30" placeholder="مثلاً ۰۹۱۲...">',
+    '<label for="sellerInstagramUrl">صفحه اینستاگرام (اختیاری)</label><input class="field" id="sellerInstagramUrl" maxlength="160" placeholder="@your_page یا لینک صفحه">',
     '<label for="sellerBusinessDescription">معرفی کوتاه</label><textarea class="field" id="sellerBusinessDescription" rows="3" maxlength="1000" placeholder="کالاها یا خدمات فروشگاه"></textarea>',
     '<label for="sellerBusinessPhoto">عکس فروشگاه یا تابلو (حداکثر ۵ مگابایت)</label><input class="field" id="sellerBusinessPhoto" type="file" accept="image/jpeg,image/png,image/webp">',
     '<p class="muted">درخواست شما ابتدا برای بررسی مدیریت ارسال می‌شود.</p>',
@@ -75,13 +78,18 @@
     const ownerName = $("sellerOwnerName").value.trim();
     const businessName = $("sellerBusinessName").value.trim();
     const category = $("sellerBusinessCategory").value;
+    const businessType = $("sellerBusinessType").value;
+    const whatsappPhone = $("sellerWhatsappPhone").value.trim();
+    const instagramUrl = $("sellerInstagramUrl").value.trim();
     const address = $("sellerBusinessAddress").value.trim();
     const phone = $("sellerBusinessPhone").value.trim();
     const description = $("sellerBusinessDescription").value.trim();
     const photo = $("sellerBusinessPhoto").files && $("sellerBusinessPhoto").files[0];
     if (!email || !password || (authMode === "signup" && !ownerName)) return message("ایمیل، رمز عبور و نام صاحب فروشگاه را کامل کنید.", true);
     if (password.length < 6) return message("رمز عبور باید حداقل ۶ کاراکتر باشد.", true);
-    if (!businessName || !category || !address || !phone) return message("نام فروشگاه، دسته‌بندی، نشانی و تلفن الزامی است.", true);
+    if (!businessName || !category) return message("نام کسب‌وکار و دسته‌بندی را وارد کنید.", true);
+    if (!phone && !whatsappPhone) return message("برای ارتباط مشتری، شماره تماس یا واتساپ را وارد کنید.", true);
+    if (instagramUrl && !/^(@?[a-zA-Z0-9._]{1,30}|https?:\/\/(www\.)?instagram\.com\/[a-zA-Z0-9._]+\/?$)/i.test(instagramUrl)) return message("آدرس اینستاگرام معتبر نیست؛ نام کاربری یا لینک صفحه را وارد کنید.", true);
     if (photo && (!["image/jpeg","image/png","image/webp"].includes(photo.type) || photo.size > 5 * 1024 * 1024)) return message("عکس باید JPG یا PNG یا WEBP و حداکثر ۵ مگابایت باشد.", true);
 
     const submit = $("sellerApplicationSubmit");
@@ -153,10 +161,13 @@
       const insert = await client.from("seller_applications").insert({
         user_id: user.id,
         business_name: businessName,
+        business_type: businessType,
         category,
         city: "بشرویه",
-        address,
-        phone,
+        address: address || null,
+        phone: phone || null,
+        whatsapp_phone: whatsappPhone || null,
+        instagram_url: instagramUrl ? (instagramUrl.startsWith("@") ? "https://instagram.com/" + instagramUrl.slice(1) : instagramUrl.startsWith("http") ? instagramUrl : "https://instagram.com/" + instagramUrl) : null,
         description,
         photo_path: photoPath,
         status: "pending"
@@ -221,7 +232,7 @@
       await originalLoadAdminData();
       try {
         const result = await client.from("seller_applications")
-          .select("id,user_id,business_name,category,city,address,phone,description,photo_path,status,created_at")
+          .select("id,user_id,business_name,business_type,category,city,address,phone,whatsapp_phone,instagram_url,description,photo_path,status,created_at")
           .order("created_at", { ascending: false });
         if (result.error) throw result.error;
         applications = result.data || [];
@@ -247,8 +258,11 @@
         '<h3>' + safe(app.business_name) + '</h3>' +
         '<p>شناسه صاحب حساب: <small>' + safe(app.user_id) + '</small></p>' +
         '<p>دسته‌بندی: ' + safe(app.category) + ' | شهر: ' + safe(app.city) + '</p>' +
-        '<p>نشانی: ' + safe(app.address) + '</p>' +
-        '<p>تلفن: ' + safe(app.phone) + '</p>' +
+        '<p>نوع فعالیت: ' + safe(({home:"کسب‌وکار خانگی",online:"آنلاین",physical:"حضوری"})[app.business_type] || "حضوری") + '</p>' +
+        '<p>نشانی/محدوده: ' + safe(app.address || "ثبت نشده") + '</p>' +
+        '<p>تلفن: ' + safe(app.phone || "ثبت نشده") + '</p>' +
+        '<p>واتساپ: ' + safe(app.whatsapp_phone || "ثبت نشده") + '</p>' +
+        '<p>اینستاگرام: ' + safe(app.instagram_url || "ثبت نشده") + '</p>' +
         '<p>معرفی: ' + safe(app.description || "ثبت نشده") + '</p>' +
         '<p>تاریخ درخواست: ' + new Date(app.created_at).toLocaleDateString("fa-IR") + '</p>' +
         '<div class="actions"><button class="approve" data-action="seller-application" data-id="' + safe(app.id) + '" data-status="approved">تأیید و انتشار فروشگاه</button>' +
@@ -288,7 +302,8 @@
         const storeData = {
           owner_id: app.user_id, name: app.business_name, category: app.category,
           city: app.city, address: app.address, phone: app.phone,
-          description: app.description, status: "approved", photo_path: app.photo_path
+          business_type: app.business_type || "physical", whatsapp_phone: app.whatsapp_phone,
+          instagram_url: app.instagram_url, description: app.description, status: "approved", photo_path: app.photo_path
         };
         // One store per owner is enforced by stores_owner_id_unique.
         // Upsert makes repeated or simultaneous approvals idempotent.
