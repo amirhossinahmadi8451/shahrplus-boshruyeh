@@ -1150,6 +1150,7 @@ restoreAdminSession();
     }).join("");
     if(!redemptions.length) host.innerHTML+='<div class="data-status">هنوز تراکنشی ثبت نشده است؛ با شروع استفاده واقعی، گزارش عملکرد فروشگاه‌ها تکمیل می‌شود.</div>';
   }
+  window.addEventListener("load",function(){ if(adminUser) window.loadAdminData(); });
 })();
 </script>
 
