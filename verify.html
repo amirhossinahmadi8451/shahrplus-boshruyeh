@@ -19,7 +19,6 @@
   <div id="details" class="details" hidden></div>
   <p class="hint">این صفحه فقط نتیجه بررسی سامانه را نمایش می‌دهد. تصویر QR یا توکن کارت را با دیگران به اشتراک نگذارید.</p>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (function(){
   const result = document.getElementById("result");
@@ -34,28 +33,26 @@
     });
   }
   async function verify() {
-    const token = decodeURIComponent(location.hash.slice(1));
-    if (!token || token.length < 12) {
+    const token = location.hash.slice(1);
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(token)) {
       show("کد کارت در این آدرس پیدا نشد. لطفاً QR کارت را دوباره اسکن کنید.", "bad");
       return;
     }
-    if (!window.supabase || !window.supabase.createClient) {
-      show("کتابخانه اتصال بارگذاری نشد. اتصال اینترنت را بررسی و دوباره تلاش کنید.", "bad");
-      return;
-    }
-    const client = window.supabase.createClient(
-      "https://ppwwrdexukgwwkgevyra.supabase.co",
-      "sb_publishable_wgUJe4lb8li66KOGoia2oA_7o83o1mf"
-    );
     try {
-      const response = await client.rpc("verify_membership_card", {p_card_token: token});
-      if (response.error) {
-        console.error(response.error);
-        show("سرویس اعتبارسنجی هنوز در پایگاه داده فعال نشده یا موقتاً در دسترس نیست.", "wait");
+      const response = await fetch("https://ppwwrdexukgwwkgevyra.supabase.co/functions/v1/verify-membership-card", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "apikey": "sb_publishable_wgUJe4lb8li66KOGoia2oA_7o83o1mf"
+        },
+        body: JSON.stringify({token: token})
+      });
+      const data = await response.json();
+      if (!response.ok || data.error) {
+        show("سرویس اعتبارسنجی موقتاً در دسترس نیست. لطفاً دوباره تلاش کنید.", "wait");
         return;
       }
-      const data = Array.isArray(response.data) ? response.data[0] : response.data;
-      if (!data || data.valid !== true) {
+      if (data.valid !== true) {
         show("این کارت معتبر نیست یا اعتبار آن به پایان رسیده است.", "bad");
         return;
       }
@@ -65,7 +62,7 @@
         ["شماره عضویت", data.card_number],
         ["اعتبار تا", data.ends_at ? new Date(data.ends_at).toLocaleDateString("fa-IR") : "—"]
       ];
-      details.innerHTML = rows.map(function(row){
+      details.innerHTML = rows.map(function(row) {
         return "<p><strong>" + safe(row[0]) + ":</strong> " + safe(row[1] || "—") + "</p>";
       }).join("");
       details.hidden = false;
