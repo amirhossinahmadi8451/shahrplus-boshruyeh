@@ -53,7 +53,7 @@ header a{color:white;text-decoration:none}
 .digital-card .card-number{font-size:20px;letter-spacing:1px;direction:ltr;text-align:right;color:#f0d99c;margin:18px 0 8px;font-weight:bold}
 .digital-card .card-meta{font-size:12px;color:#e1eee6}
 .digital-card .qr-wrap{background:#fff;border-radius:14px;padding:10px;width:154px;margin:16px auto 8px;text-align:center}
-.digital-card canvas{display:block;width:134px;height:134px;max-width:100%;margin:auto}
+.digital-card canvas,.digital-card .qr-wrap img{display:block;width:134px;height:134px;max-width:100%;margin:auto}
 .digital-card .qr-caption{font-size:11px;color:#dce9e1;text-align:center}
 footer{background:#10382d;color:#dce8df;text-align:center;padding:25px 15px;font-size:13px}
 .data-status{padding:11px;border-radius:12px;margin:12px 0;text-align:center;font-size:13px;background:#e8f1e9;color:#315b43;overflow-wrap:anywhere}
@@ -159,7 +159,7 @@ footer{background:#10382d;color:#dce8df;text-align:center;padding:25px 15px;font
       <div class="card-number" id="memberCardNumber">SP---------</div>
       <div id="memberCardName" style="font-weight:bold">عضو شهرپلاس</div>
       <div class="card-meta" id="memberCardValidity"></div>
-      <div class="qr-wrap"><canvas id="memberQr" width="134" height="134"></canvas></div>
+      <div class="qr-wrap"><div id="memberQr" aria-label="کد QR کارت عضویت"></div></div>
       <div class="qr-caption">کد اختصاصی اعتبارسنجی عضویت</div>
     </div>
     <div class="data-status" id="memberCardStatus" aria-live="polite"></div>
@@ -234,6 +234,7 @@ footer{background:#10382d;color:#dce8df;text-align:center;padding:25px 15px;font
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./qrcode.min.js"></script>
 
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
@@ -702,34 +703,6 @@ async function loadMyMembershipPayments() {
   }
 }
 
-async function ensureQRCodeLibrary() {
-  if (window.QRCode?.toCanvas) return window.QRCode;
-  const sources = [
-    "https://unpkg.com/qrcode@1.5.4/build/qrcode.min.js",
-    "https://fastly.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js",
-    "https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"
-  ];
-  for (const src of sources) {
-    try {
-      await new Promise((resolve, reject) => {
-        const script = document.createElement("script");
-        script.src = src;
-        script.async = true;
-        script.onload = resolve;
-        script.onerror = () => {
-          script.remove();
-          reject(new Error("QR source unavailable"));
-        };
-        document.head.appendChild(script);
-      });
-      if (window.QRCode?.toCanvas) return window.QRCode;
-    } catch (error) {
-      console.warn("QR library source failed:", src);
-    }
-  }
-  throw new Error("بارگذاری کتابخانه QR از چند منبع ناموفق بود. اتصال اینترنت یا VPN را بررسی و دوباره تلاش کنید.");
-}
-
 async function renderDigitalMembershipCard(membership, memberName) {
   const section = $("digitalCardSection");
   section.style.display = "block";
@@ -750,10 +723,18 @@ async function renderDigitalMembershipCard(membership, memberName) {
       : "کارت عضویت ۶ ماهه";
     $("memberCardValidity").textContent =
       "اعتبار تا " + new Date(membership.ends_at).toLocaleDateString("fa-IR");
-    const qrLibrary = await ensureQRCodeLibrary();
-    await qrLibrary.toCanvas($("memberQr"), card.card_token, {
-      width:134, margin:1, errorCorrectionLevel:"M",
-      color:{dark:"#10382d",light:"#ffffff"}
+    if (typeof QRCode !== "function") {
+      throw new Error("کتابخانه QR محلی بارگذاری نشده است؛ صفحه را یک‌بار تازه‌سازی کنید.");
+    }
+    const qrTarget = $("memberQr");
+    qrTarget.innerHTML = "";
+    new QRCode(qrTarget, {
+      text: card.card_token,
+      width: 134,
+      height: 134,
+      colorDark: "#10382d",
+      colorLight: "#ffffff",
+      correctLevel: QRCode.CorrectLevel.M
     });
     showMessage("memberCardStatus","کارت عضویت شما آماده است. برای استفاده، QR را به فروشگاه طرف قرارداد نشان دهید.");
   } catch (error) {
@@ -761,7 +742,6 @@ async function renderDigitalMembershipCard(membership, memberName) {
     showMessage("memberCardStatus","ساخت کارت با خطا روبه‌رو شد: " + error.message,true);
   }
 }
-
 async function showMemberPanel() {
   if (!currentMemberUser) return;
   $("publicSite").style.display = "none";
