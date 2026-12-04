@@ -270,11 +270,11 @@ footer strong{color:#f0d9a7;font-size:17px}
     <div class="stores home-business-list" id="homeBusinessList"><div class="empty">در حال آماده‌سازی ویترین محلی...</div></div>
   </section>
 
-  <h2 class="section-title" id="categories">دسته‌بندی فروشگاه‌ها</h2>
+  <h2 class="section-title" id="categories">دسته‌بندی کسب‌وکارها</h2>
   <div class="categories" id="categoriesGrid"></div>
 
   <section id="stores">
-    <h2 class="section-title">فروشگاه‌ها و پیشنهادها</h2>
+    <h2 class="section-title">فروشگاه‌های حضوری و پیشنهادها</h2>
     <input class="search" id="search" placeholder="نام فروشگاه یا خدمات را جست‌وجو کنید...">
     <div class="data-status" id="dataStatus">در حال اتصال...</div>
     <div class="filters" id="filters"></div>
@@ -417,15 +417,20 @@ const client = window.supabase.createClient(
 const $ = id => document.getElementById(id);
 
 const categories = [
-  ["🛒","سوپرمارکت"],
-  ["🍔","رستوران و غذا"],
-  ["👕","پوشاک"],
-  ["💇","آرایش و زیبایی"],
+  ["🥘","غذا و محصولات خانگی"],
+  ["🎂","کیک و شیرینی"],
+  ["🧵","پوشاک و اکسسوری"],
+  ["✨","زیبایی و مراقبت"],
+  ["🎨","صنایع‌دستی و هنری"],
+  ["📚","آموزش و مشاوره"],
+  ["💻","طراحی و خدمات دیجیتال"],
+  ["🛍️","فروش آنلاین"],
+  ["🛒","سوپرمارکت و مواد غذایی"],
   ["🔧","خدمات فنی"],
   ["🏥","سلامت و درمان"],
-  ["📚","آموزش"],
   ["🏠","خانه و ساختمان"],
-  ["🚗","خدمات خودرو"]
+  ["🚗","خدمات خودرو"],
+  ["📦","سایر"]
 ];
 
 let allStores = [];
