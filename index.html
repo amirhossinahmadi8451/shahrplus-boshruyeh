@@ -770,13 +770,19 @@ async function showMemberPanel() {
   const name = currentMemberUser.user_metadata?.full_name || currentMemberUser.email || "شهروند";
   $("memberGreeting").textContent = "خوش آمدید، " + name;
   showMessage("memberStatus","در حال بررسی وضعیت عضویت...");
+  $("digitalCardSection").style.display = "none";
   try {
     const {data,error} = await client.from("memberships")
       .select("id,starts_at,ends_at,status")
       .eq("user_id",currentMemberUser.id)
       .order("ends_at",{ascending:false});
     if (error) throw error;
-    const active = (data || []).find(m => m.status === "active" && new Date(m.ends_at) > new Date());
+    const now = Date.now();
+    const active = (data || []).find(m =>
+      m.status === "active" &&
+      new Date(m.starts_at).getTime() <= now &&
+      new Date(m.ends_at).getTime() > now
+    );
     if (active) {
       const start = new Date(active.starts_at).toLocaleDateString("fa-IR");
       const end = new Date(active.ends_at).toLocaleDateString("fa-IR");
