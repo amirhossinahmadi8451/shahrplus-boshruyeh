@@ -1,4 +1,4 @@
--- ShahrPlus: create annual memberships only after an admin approves a real payment.
+-- ShahrPlus: create six-month memberships only after an admin approves a real payment.
 -- REVIEWED DRAFT: this file is stored in GitHub; it has NOT been run against Supabase.
 -- Assumptions verified from the current project schema:
 --   public.membership_payments(id, user_id, status)
@@ -73,7 +73,7 @@ begin
       NEW.user_id,
       NEW.id,
       v_starts_at,
-      v_starts_at + interval '1 year',
+      v_starts_at + interval '6 months',
       'active'
     )
     on conflict (payment_id) do nothing;
@@ -98,6 +98,6 @@ commit;
 -- After applying this migration, test with a real small test payment:
 -- 1) A member submits a pending payment; no membership row should appear.
 -- 2) Admin verifies the bank transfer and changes status to 'approved'.
--- 3) Exactly one one-year membership row should be created for that payment.
+-- 3) Exactly one six-month membership row should be created for that payment.
 -- 4) A repeated approval/update must not create a duplicate membership.
 -- Never approve a payment based only on an uploaded receipt image.
