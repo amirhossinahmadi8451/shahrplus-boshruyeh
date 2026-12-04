@@ -475,6 +475,20 @@
     let scanBusy = false;
     let lastToken = "";
 
+    function extractMembershipToken(value) {
+      const raw = String(value || "").trim();
+      const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+      if (uuidPattern.test(raw)) return raw;
+      try {
+        const url = new URL(raw);
+        if (url.origin !== window.location.origin || !/\/verify\.html$/i.test(url.pathname)) return null;
+        const token = decodeURIComponent(url.hash.replace(/^#/, "").trim());
+        return uuidPattern.test(token) ? token : null;
+      } catch (_) {
+        return null;
+      }
+    }
+
     function showScanResult(message, kind) {
       resultBox.textContent = message;
       if (kind === "success") {
@@ -500,17 +514,15 @@
           { facingMode: "environment" },
           { fps: 12, qrbox: { width: 230, height: 230 }, aspectRatio: 1 },
           async function (decodedText) {
-            const token = decodedText.trim();
-            if (scanBusy || token === lastToken) return;
+            const token = extractMembershipToken(decodedText);
+            if (scanBusy || (token && token === lastToken)) return;
             scanBusy = true;
-            lastToken = token;
-
-            const tokenPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-            if (!tokenPattern.test(token)) {
+            if (!token) {
               showScanResult("این QR مربوط به کارت عضویت شهرپلاس نیست.", "error");
               window.setTimeout(function () { scanBusy = false; }, 1400);
               return;
             }
+            lastToken = token;
 
             showScanResult("در حال بررسی کارت و ثبت تخفیف...", "warning");
             try {
@@ -534,6 +546,7 @@
             } finally {
               window.setTimeout(function () {
                 scanBusy = false;
+                lastToken = "";
                 if (sellerScannerRunning && resultBox.isConnected) {
                   // Keep the last result visible; the camera remains ready for the next customer.
                 }
