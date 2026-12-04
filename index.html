@@ -288,6 +288,47 @@ footer strong{color:#f0d9a7;font-size:17px}
 @media(max-width:720px){.daily-hub-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.daily-hub-head{align-items:flex-start;flex-direction:column}.daily-hub-date{align-self:flex-start}}
 @media(max-width:390px){.daily-hub{padding:16px}.daily-hub-card{min-height:120px;padding:13px}}
 
+
+/* Clear hierarchy and calmer navigation */
+.hero{min-height:0;padding-top:clamp(42px,6vw,76px);padding-bottom:clamp(44px,6vw,78px)}
+.hero-inner{max-width:1180px;margin:auto}
+.hero-eyebrow{display:inline-flex;align-items:center;gap:9px;padding:7px 13px;border:1px solid #d7b97866;border-radius:999px;background:#d7b97812;color:#f0d9a7;font-size:12px}
+.hero-eyebrow span{width:7px;height:7px;border-radius:50%;background:#d7b978;box-shadow:0 0 12px #d7b978}
+.hero h1{max-width:760px;margin:17px 0 10px;font-size:clamp(29px,4.6vw,48px);line-height:1.55}
+.hero h1 span{color:#e2c78e}
+.hero p{max-width:650px;margin:0 0 20px;font-size:15px;line-height:2;color:#d4e4da}
+.container{padding-top:28px;padding-bottom:48px}
+.daily-hub{margin:0 0 28px;padding:clamp(18px,3vw,27px);border-radius:23px}
+.daily-hub-head{align-items:center;margin-bottom:16px}
+.daily-hub-grid{gap:10px}
+.daily-hub-card{min-height:116px;padding:14px}
+.local-news{margin:0 0 28px;padding:clamp(17px,3vw,24px)}
+.marketplace-spotlight{margin:0 0 28px}
+.founder-invite{margin:0 0 34px}
+#categories{margin-top:30px}
+#stores{scroll-margin-top:96px}
+@media(max-width:720px){
+ header{gap:10px;align-items:center}
+ .header-actions{gap:6px;flex-wrap:nowrap}
+ .header-actions>a{display:inline-flex!important;align-items:center;font-size:11px!important;white-space:nowrap;padding:7px 8px;border:1px solid #ffffff24;border-radius:999px}
+ .header-actions .btn,.member-btn{padding:8px 11px;font-size:11px;white-space:nowrap}
+ .hero{padding:43px 18px 48px;min-height:0}
+ .hero h1{font-size:clamp(27px,7vw,34px);line-height:1.65}
+ .hero p{font-size:13px;line-height:2}
+ .container{padding:22px 14px 38px}
+ .daily-hub{margin-bottom:22px}
+ .daily-hub-foot{align-items:flex-start;flex-direction:column;gap:4px}
+ .local-news{margin-bottom:22px}
+ .marketplace-spotlight,.founder-invite{margin-bottom:24px}
+}
+@media(max-width:390px){
+ .logo{font-size:20px}
+ .header-actions{gap:4px}
+ .header-actions>a{font-size:10px!important;padding:6px 7px}
+ .member-btn{padding:7px 9px;font-size:10px}
+ .header-actions .btn{display:none}
+}
+
 </style>
 </head>
 <body>
@@ -295,31 +336,23 @@ footer strong{color:#f0d9a7;font-size:17px}
 <header>
   <div class="logo">شهر<span>+</span>پلاس</div>
   <div class="header-actions">
-    <a href="#stores">فروشگاه‌ها</a>
+    <a href="#todayInBoshruyeh">امروز در بشرویه</a>
+    <a href="#stores">بازار شهر</a>
     <button class="member-btn" onclick="openMemberAuth()">ورود / عضویت</button>
     <button class="btn" onclick="openLogin()">ورود مدیر</button>
   </div>
 </header>
 
 <section class="hero">
-  <div style="max-width:1180px;margin:auto">
-    <div style="display:inline-flex;align-items:center;gap:9px;border:1px solid #d7b97866;background:#d7b97812;color:#f0d9a7;border-radius:999px;padding:6px 14px;font-size:12px">
-      <span style="width:7px;height:7px;border-radius:50%;background:#d7b978;box-shadow:0 0 12px #d7b978"></span>
-      باشگاه هوشمند خرید محلی
-    </div>
-    <h1>هر خرید، یک فرصت تازه برای <span style="color:#e2c78e">بیشتر ارزش گرفتن</span></h1>
-    <p>با شهرپلاس، بهترین پیشنهادهای کسب‌وکارهای شهر خودت را پیدا کن؛ هوشمندانه‌تر خرید کن و از انتخاب‌های روزمره‌ات بیشتر سود ببر.</p>
-    <a class="btn" href="#homeBusinesses">دیدن کسب‌وکارهای شهر</a>
+  <div class="hero-inner">
+    <div class="hero-eyebrow"><span aria-hidden="true"></span> همراه روزانه مردم بشرویه</div>
+    <h1>بشرویه را هر روز، <span>یک‌جا دنبال کن</span></h1>
+    <p>از خبر و اطلاعیه‌های شهر تا کسب‌وکارهای محلی، خدمات و پیشنهادهای خرید؛ همه در شهرپلاس.</p>
+    <a class="btn" href="#todayInBoshruyeh">رفتن به امروز در بشرویه</a>
   </div>
 </section>
 
 <main class="container" id="publicSite">
-  <section class="intro">
-    <h2>بازار محلی بشرویه؛ در جیب تو</h2>
-    <p class="muted">از تولیدکننده‌های خانگی تا فروشگاه‌های شهر؛ کسب‌وکارهای واقعی بشرویه را کشف کن و مستقیم سفارش بده.</p>
-  </section>
-
-
 
   <section class="daily-hub" id="todayInBoshruyeh" aria-labelledby="dailyHubTitle">
     <div class="daily-hub-head">
