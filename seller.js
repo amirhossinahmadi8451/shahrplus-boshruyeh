@@ -445,6 +445,102 @@
     const store = storeResult.data;
     status.textContent = "صندوق فعال: " + store.name + " | " + store.category;
 
+    // Seller discount request form: submissions remain pending until admin approval.
+    const discountCard = document.createElement("div");
+    discountCard.className = "notice";
+    panel.appendChild(discountCard);
+    sellerText("h3", "تعریف تخفیف فروشگاه", discountCard);
+    sellerText("p", "درصد تخفیف را ثبت کنید؛ پس از تأیید مدیریت، هنگام اسکن کارت به‌صورت خودکار اعمال و ثبت می‌شود.", discountCard);
+    const discountTitle = document.createElement("input");
+    discountTitle.className = "field";
+    discountTitle.maxLength = 120;
+    discountTitle.placeholder = "عنوان تخفیف (مثلاً تخفیف ویژه اعضا)";
+    discountTitle.value = "تخفیف ویژه اعضای شهرپلاس";
+    discountCard.appendChild(discountTitle);
+    const discountPercent = document.createElement("input");
+    discountPercent.className = "field";
+    discountPercent.type = "number";
+    discountPercent.min = "1";
+    discountPercent.max = "100";
+    discountPercent.step = "1";
+    discountPercent.placeholder = "درصد تخفیف (مثلاً 10)";
+    discountCard.appendChild(discountPercent);
+    const discountDescription = document.createElement("textarea");
+    discountDescription.className = "field";
+    discountDescription.rows = 2;
+    discountDescription.maxLength = 500;
+    discountDescription.placeholder = "توضیحات یا شرایط استفاده (اختیاری)";
+    discountCard.appendChild(discountDescription);
+    const discountMinimum = document.createElement("input");
+    discountMinimum.className = "field";
+    discountMinimum.type = "number";
+    discountMinimum.min = "0";
+    discountMinimum.step = "1000";
+    discountMinimum.placeholder = "حداقل مبلغ خرید به تومان (اختیاری)";
+    discountCard.appendChild(discountMinimum);
+    const discountSubmit = sellerText("button", "ارسال تخفیف برای تأیید مدیریت", discountCard);
+    discountSubmit.className = "btn";
+    discountSubmit.type = "button";
+    const discountMessage = sellerText("div", "", discountCard);
+    discountMessage.className = "data-status";
+    discountSubmit.addEventListener("click", async function () {
+      const title = discountTitle.value.trim();
+      const percent = Number(discountPercent.value);
+      const minimum = discountMinimum.value.trim() ? Number(discountMinimum.value) : null;
+      if (!title || !Number.isInteger(percent) || percent < 1 || percent > 100) {
+        discountMessage.textContent = "عنوان و درصد تخفیف بین ۱ تا ۱۰۰ را وارد کنید.";
+        return;
+      }
+      if (minimum !== null && (!Number.isFinite(minimum) || minimum < 0)) {
+        discountMessage.textContent = "حداقل خرید معتبر نیست.";
+        return;
+      }
+      discountSubmit.disabled = true;
+      discountMessage.textContent = "در حال ثبت درخواست...";
+      try {
+        const saved = await client.from("discounts").insert({
+          store_id: store.id,
+          title: title,
+          description: discountDescription.value.trim() || null,
+          discount_percent: percent,
+          minimum_purchase: minimum,
+          status: "pending"
+        });
+        if (saved.error) throw saved.error;
+        discountMessage.textContent = "درخواست تخفیف ثبت شد و پس از تأیید مدیریت فعال می‌شود.";
+        discountTitle.value = "تخفیف ویژه اعضای شهرپلاس";
+        discountPercent.value = "";
+        discountDescription.value = "";
+        discountMinimum.value = "";
+      } catch (error) {
+        console.error("Discount request failed:", error);
+        discountMessage.textContent = "ثبت درخواست ناموفق بود: " + (error.message || "خطای نامشخص");
+      } finally {
+        discountSubmit.disabled = false;
+      }
+    });
+
+    const ownDiscounts = await client.from("discounts")
+      .select("title,discount_percent,status,valid_from,valid_until")
+      .eq("store_id", store.id)
+      .order("created_at", { ascending: false });
+    if (ownDiscounts.error) {
+      console.warn("Could not load seller discounts:", ownDiscounts.error);
+    } else {
+      const list = sellerText("div", "", discountCard);
+      list.className = "muted";
+      if (!ownDiscounts.data || !ownDiscounts.data.length) {
+        list.textContent = "هنوز تخفیفی برای این فروشگاه ثبت نشده است.";
+      } else {
+        list.textContent = ownDiscounts.data.map(function (item) {
+          const state = item.status === "approved" ? "فعال/تأییدشده" :
+            item.status === "pending" ? "در انتظار تأیید" :
+            item.status === "rejected" ? "ردشده" : "غیرفعال";
+          return item.title + " — " + Number(item.discount_percent).toLocaleString("fa-IR") + "٪ — " + state;
+        }).join(" | ");
+      }
+    }
+
     const card = document.createElement("div");
     card.className = "notice";
     panel.appendChild(card);
