@@ -1089,5 +1089,69 @@ loadPublicData();
 restoreAdminSession();
 </script>
 <script src="./seller.js?v=20261204-cashier8"></script>
+
+<script>
+(function(){
+  var stats=document.querySelector(".stats");
+  if(!stats || document.getElementById("activeMembers")) return;
+  var extras=[
+    ["activeMembers","اعضای فعال"],
+    ["totalRedemptions","تراکنش‌های ثبت‌شده"],
+    ["totalPurchases","مجموع خرید ثبت‌شده"],
+    ["totalSavings","صرفه‌جویی اعضا"]
+  ];
+  extras.forEach(function(item){
+    var box=document.createElement("div"); box.className="stat";
+    box.appendChild(document.createTextNode(item[1]));
+    var strong=document.createElement("strong"); strong.id=item[0]; strong.textContent="۰";
+    box.appendChild(strong); stats.appendChild(box);
+  });
+  var tabs=document.querySelector(".tabs");
+  var reportTab=document.createElement("button");
+  reportTab.className="tab"; reportTab.textContent="گزارش عملکرد";
+  reportTab.addEventListener("click",renderReports);
+  tabs.appendChild(reportTab);
+  var baseLoad=window.loadAdminData;
+  window.loadAdminData=async function(){
+    await baseLoad();
+    try{
+      var results=await Promise.all([
+        client.from("memberships").select("user_id,starts_at,ends_at,status"),
+        client.from("discount_redemptions").select("store_id,purchase_amount_toman,discount_amount_toman,final_amount_toman,redeemed_at")
+      ]);
+      if(results[0].error) throw results[0].error;
+      if(results[1].error) throw results[1].error;
+      window.__spMemberships=results[0].data||[];
+      window.__spRedemptions=results[1].data||[];
+      var now=Date.now();
+      var active=new Set(window.__spMemberships.filter(function(m){
+        return m.status==="active" && new Date(m.starts_at).getTime()<=now && new Date(m.ends_at).getTime()>now;
+      }).map(function(m){return m.user_id;})).size;
+      var total=window.__spRedemptions.reduce(function(a,r){return a+Number(r.purchase_amount_toman||0);},0);
+      var savings=window.__spRedemptions.reduce(function(a,r){return a+Number(r.discount_amount_toman||0);},0);
+      document.getElementById("activeMembers").textContent=active.toLocaleString("fa-IR");
+      document.getElementById("totalRedemptions").textContent=window.__spRedemptions.length.toLocaleString("fa-IR");
+      document.getElementById("totalPurchases").textContent=total.toLocaleString("fa-IR")+" تومان";
+      document.getElementById("totalSavings").textContent=savings.toLocaleString("fa-IR")+" تومان";
+    }catch(e){showMessage("adminMessage","گزارش‌های تکمیلی بارگذاری نشد: "+e.message,true);}
+  };
+  function renderReports(){
+    document.querySelectorAll(".tab").forEach(function(t){t.classList.remove("active");});
+    reportTab.classList.add("active");
+    var host=document.getElementById("adminContent");
+    var redemptions=window.__spRedemptions||[];
+    var rows=(adminStores||[]).filter(function(s){return s.status==="approved";}).map(function(store){
+      var list=redemptions.filter(function(r){return r.store_id===store.id;});
+      return {store:store,count:list.length,purchases:list.reduce(function(a,r){return a+Number(r.purchase_amount_toman||0);},0),savings:list.reduce(function(a,r){return a+Number(r.discount_amount_toman||0);},0)};
+    }).sort(function(a,b){return b.purchases-a.purchases;});
+    if(!rows.length){host.innerHTML='<div class="empty">هنوز فروشگاه تأییدشده‌ای برای گزارش وجود ندارد.</div>';return;}
+    host.innerHTML=rows.map(function(r){
+      return '<div class="admin-item"><h3>'+safe(r.store.name)+'</h3><p>تعداد استفاده از تخفیف: <strong>'+r.count.toLocaleString("fa-IR")+'</strong></p><p>مجموع خرید ثبت‌شده: <strong>'+Math.round(r.purchases).toLocaleString("fa-IR")+' تومان</strong></p><p>صرفه‌جویی مشتریان: <strong>'+Math.round(r.savings).toLocaleString("fa-IR")+' تومان</strong></p></div>';
+    }).join("");
+    if(!redemptions.length) host.innerHTML+='<div class="data-status">هنوز تراکنشی ثبت نشده است؛ با شروع استفاده واقعی، گزارش عملکرد فروشگاه‌ها تکمیل می‌شود.</div>';
+  }
+})();
+</script>
+
 </body>
 </html>
