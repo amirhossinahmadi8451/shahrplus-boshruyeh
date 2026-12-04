@@ -729,7 +729,7 @@ async function renderDigitalMembershipCard(membership, memberName) {
     const qrTarget = $("memberQr");
     qrTarget.innerHTML = "";
     new QRCode(qrTarget, {
-      text: card.card_token,
+      text: new URL("./verify.html#" + encodeURIComponent(card.card_token), window.location.href).toString(),
       width: 134,
       height: 134,
       colorDark: "#10382d",
