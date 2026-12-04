@@ -709,7 +709,7 @@
           { fps: 12, qrbox: { width: 230, height: 230 }, aspectRatio: 1 },
           async function (decodedText) {
             const token = extractMembershipToken(decodedText);
-            if (scanBusy || (token && token === lastToken)) return;
+            if (scanBusy || pendingToken || (token && token === lastToken)) return;
             scanBusy = true;
             if (!token) {
               showScanResult("این QR مربوط به کارت عضویت شهرپلاس نیست.", "error");
@@ -727,7 +727,7 @@
               if (!data.valid) {
                 showScanResult(data.message || "عضویت معتبر نیست؛ تخفیف اعمال نشود.", "error");
               } else if (data.already_redeemed) {
-                showScanResult(memberName + "\\nاین عضو امروز از تخفیف این فروشگاه استفاده کرده است.", "warning");
+                showScanResult(memberName + "\nاین عضو امروز از تخفیف این فروشگاه استفاده کرده است.", "warning");
               } else if (!data.discount_available) {
                 showScanResult(memberName + "\\nعضویت معتبر است؛ اما تخفیف فعالی برای این فروشگاه وجود ندارد.", "warning");
               } else {
