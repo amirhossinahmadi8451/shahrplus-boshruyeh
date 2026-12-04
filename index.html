@@ -77,6 +77,109 @@ footer{background:#10382d;color:#dce8df;text-align:center;padding:25px 15px;font
 .stores{grid-template-columns:repeat(3,1fr)}
 .stats{grid-template-columns:repeat(4,1fr)}
 }
+
+/* SHAH R+ DESIGN SYSTEM — premium editorial direction */
+:root{
+ --sp-forest:#102f28;--sp-forest-2:#17483b;--sp-emerald:#23745a;
+ --sp-gold:#d7b978;--sp-cream:#f7f5ef;--sp-paper:#fffefa;
+ --sp-ink:#172c25;--sp-muted:#77847d;--sp-line:#e8e5dc;
+ --sp-shadow:0 18px 48px rgba(16,47,40,.08);
+ --sp-radius:22px;
+}
+html{scroll-behavior:smooth;scroll-padding-top:88px}
+body{background:var(--sp-cream);color:var(--sp-ink);font-family:Tahoma,"Segoe UI",Arial,sans-serif;line-height:1.85}
+button,input{font:inherit}
+header{
+ position:sticky;top:0;z-index:15;padding:13px max(22px,calc((100vw - 1180px)/2));
+ background:rgba(16,47,40,.96);backdrop-filter:blur(16px);
+ border-bottom:1px solid rgba(215,185,120,.2);box-shadow:0 8px 28px #102f2814
+}
+.logo{font-size:27px;letter-spacing:-1.2px}
+.logo span{color:var(--sp-gold)}
+.header-actions{gap:17px}
+.header-actions>a{font-size:13px;color:#e5eee8;transition:color .2s}
+.header-actions>a:hover{color:var(--sp-gold)}
+.member-btn,.btn{border-radius:999px;padding:11px 20px;transition:transform .2s,box-shadow .2s,background .2s}
+.member-btn{background:#f8f5ed;color:var(--sp-forest);border:1px solid #e8dfca}
+.btn{background:var(--sp-gold);color:#172d25;box-shadow:0 8px 20px #d7b9782b}
+.btn:hover,.member-btn:hover{transform:translateY(-2px);box-shadow:0 12px 24px #0002}
+.hero{
+ position:relative;isolation:isolate;overflow:hidden;text-align:right;
+ padding:clamp(54px,8vw,104px) max(22px,calc((100vw - 1180px)/2));
+ min-height:370px;background:
+ radial-gradient(ellipse at 12% 18%,#d7b97825,transparent 34%),
+ radial-gradient(ellipse at 88% 90%,#62a58a2b,transparent 38%),
+ linear-gradient(118deg,#0d2923 0%,#17483b 58%,#205a46 100%);
+}
+.hero:before,.hero:after{content:"";position:absolute;z-index:-1;border:1px solid #d7b97825;border-radius:50%;pointer-events:none}
+.hero:before{width:430px;height:430px;left:-125px;top:-185px;box-shadow:0 0 0 34px #d7b97808,0 0 0 78px #d7b97806}
+.hero:after{width:230px;height:230px;right:58%;bottom:-165px;box-shadow:0 0 0 25px #fff05}
+.hero h1{max-width:680px;font-size:clamp(30px,5vw,53px);line-height:1.55;letter-spacing:-1.5px;margin:12px 0}
+.hero p{max-width:560px;font-size:16px;color:#d4e4da;margin:10px 0 24px}
+.hero .btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;padding:13px 25px}
+.container{max-width:1180px;padding:38px 22px;margin:auto}
+.intro{text-align:right;max-width:780px;margin:4px 0 38px}
+.intro h2{font-size:clamp(23px,3vw,31px);letter-spacing:-.7px;margin-bottom:5px}
+.muted{color:var(--sp-muted)}
+.section-title{font-size:22px;letter-spacing:-.5px;margin:38px 0 17px;display:flex;align-items:center;gap:12px}
+.section-title:before{content:"";width:4px;height:25px;border-radius:9px;background:var(--sp-gold)}
+.search,.field{border:1px solid var(--sp-line);border-radius:15px;background:var(--sp-paper);padding:14px 16px;box-shadow:0 3px 12px #102f2805;transition:border-color .2s,box-shadow .2s}
+.search:focus,.field:focus{outline:none;border-color:#76a28c;box-shadow:0 0 0 4px #23745a13}
+.categories{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.category{position:relative;overflow:hidden;border:1px solid var(--sp-line);border-radius:20px;background:var(--sp-paper);padding:22px 14px;box-shadow:0 5px 18px #102f2806;transition:transform .22s,border-color .22s,box-shadow .22s}
+.category:hover{transform:translateY(-4px);border-color:#c9b47f;box-shadow:var(--sp-shadow)}
+.category.active{background:#edf3ed;border-color:#6e9a7f;box-shadow:inset 0 0 0 1px #6e9a7f}
+.category .emoji{font-size:29px;display:inline-grid;place-items:center;width:54px;height:54px;border-radius:17px;background:#f2f0e8;margin-bottom:8px}
+.category h3{font-size:14px}
+.category p{font-size:11px}
+.filters{gap:9px;padding:12px 0 18px}
+.filter{border-color:var(--sp-line);padding:8px 17px;background:#fffefa;transition:all .2s}
+.filter.active,.tab.active{background:var(--sp-forest);border-color:var(--sp-forest);color:white;box-shadow:0 6px 16px #102f281b}
+.stores{grid-template-columns:repeat(3,minmax(0,1fr));gap:17px}
+.store,.admin-item{
+ position:relative;border:1px solid var(--sp-line);border-radius:20px;padding:20px;
+ background:var(--sp-paper);box-shadow:0 6px 22px #102f2807;transition:transform .22s,box-shadow .22s,border-color .22s
+}
+.store:hover{transform:translateY(-5px);border-color:#d6c79f;box-shadow:var(--sp-shadow)}
+.store h3{font-size:17px;margin:12px 0 4px}
+.store p{line-height:1.8}
+.discount{background:#e8f1e8;color:#24563f;border:1px solid #d7e7d8;border-radius:999px;padding:5px 12px;font-size:12px}
+.store button,.action{border-radius:999px;padding:10px 17px;background:var(--sp-forest);transition:all .2s}
+.store button:hover,.action:hover{background:var(--sp-emerald);transform:translateY(-1px)}
+.empty{border:1px dashed #d7d9cf;background:#fffefa;border-radius:20px;padding:32px}
+.notice{background:linear-gradient(125deg,#edf1e9,#f7f3e7);border:1px solid #e5e1d3;border-radius:24px;padding:26px;margin-top:38px}
+.digital-card{background:radial-gradient(circle at 88% 8%,#d7b97838,transparent 34%),linear-gradient(135deg,#102f28,#1c5945);border:1px solid #d7b97855;border-radius:26px;box-shadow:0 22px 55px #102f2826;padding:26px}
+.digital-card .card-brand{letter-spacing:-.5px}
+.digital-card .card-number{letter-spacing:2px}
+.data-status{border:1px solid #dce8dc;border-radius:14px}
+.admin-top{background:radial-gradient(circle at 90% 0%,#d7b97830,transparent 36%),linear-gradient(120deg,#102f28,#1b5542);border:1px solid #d7b97840;border-radius:24px;padding:25px;box-shadow:var(--sp-shadow)}
+.stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
+.stat{border:1px solid var(--sp-line);border-radius:18px;background:var(--sp-paper);padding:17px 12px;box-shadow:0 5px 18px #102f2806;font-size:12px;color:var(--sp-muted)}
+.stat strong{font-size:25px;color:var(--sp-forest);margin-top:5px;overflow-wrap:anywhere}
+.tabs{gap:9px;padding-bottom:5px}
+.tab{border-radius:999px;border-color:var(--sp-line);padding:10px 18px}
+.admin-item{margin:12px 0}
+.modal{border:1px solid #e9e4d7;border-radius:25px;box-shadow:0 28px 80px #102f2833;padding:27px}
+.close{width:35px;height:35px;border-radius:50%;background:#f1f0e9}
+footer{background:#0d2923;border-top:1px solid #d7b97833;padding:35px 20px}
+footer strong{color:#f0d9a7;font-size:17px}
+@media(max-width:720px){
+ header{padding:11px 16px}.logo{font-size:23px}.header-actions{gap:8px}
+ .header-actions>a{display:none}.header-actions .btn,.member-btn{padding:9px 13px;font-size:12px}
+ .hero{min-height:320px;padding:56px 22px;text-align:right}
+ .hero h1{font-size:31px}.hero p{font-size:14px}
+ .container{padding:28px 16px}
+ .categories{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+ .stores{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+ .store{padding:15px}.store h3{font-size:15px}
+ .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:390px){
+ .stores{grid-template-columns:1fr}
+ .hero h1{font-size:27px}
+ .stats{gap:8px}.stat{padding:12px 8px}.stat strong{font-size:21px}
+}
+
 </style>
 </head>
 <body>
@@ -91,9 +194,15 @@ footer{background:#10382d;color:#dce8df;text-align:center;padding:25px 15px;font
 </header>
 
 <section class="hero">
-  <h1>بیشتر خرید کن، هوشمندانه‌تر هزینه کن!</h1>
-  <p>باشگاه عضویت و تخفیف شهروندان بشرویه</p>
-  <a class="btn" href="#categories">مشاهده دسته‌بندی‌ها</a>
+  <div style="max-width:1180px;margin:auto">
+    <div style="display:inline-flex;align-items:center;gap:9px;border:1px solid #d7b97866;background:#d7b97812;color:#f0d9a7;border-radius:999px;padding:6px 14px;font-size:12px">
+      <span style="width:7px;height:7px;border-radius:50%;background:#d7b978;box-shadow:0 0 12px #d7b978"></span>
+      باشگاه هوشمند خرید محلی
+    </div>
+    <h1>هر خرید، یک فرصت تازه برای <span style="color:#e2c78e">بیشتر ارزش گرفتن</span></h1>
+    <p>با شهرپلاس، بهترین پیشنهادهای کسب‌وکارهای شهر خودت را پیدا کن؛ هوشمندانه‌تر خرید کن و از انتخاب‌های روزمره‌ات بیشتر سود ببر.</p>
+    <a class="btn" href="#stores">کشف پیشنهادهای شهر</a>
+  </div>
 </section>
 
 <main class="container" id="publicSite">
