@@ -729,7 +729,7 @@
               } else if (data.already_redeemed) {
                 showScanResult(memberName + "\nاین عضو امروز از تخفیف این فروشگاه استفاده کرده است.", "warning");
               } else if (!data.discount_available) {
-                showScanResult(memberName + "\\nعضویت معتبر است؛ اما تخفیف فعالی برای این فروشگاه وجود ندارد.", "warning");
+                showScanResult(memberName + "\nعضویت معتبر است؛ اما تخفیف فعالی برای این فروشگاه وجود ندارد.", "warning");
               } else {
                 pendingToken = token;
                 pendingPreview = data;
