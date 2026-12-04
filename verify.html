@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#10382d">
+<title>اعتبارسنجی کارت شهرپلاس</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f3;color:#19352c;font-family:Tahoma,Arial,sans-serif;line-height:1.9;min-height:100vh;display:grid;place-items:center;padding:18px}.panel{width:100%;max-width:480px;background:#fff;border:1px solid #e1e8e2;border-radius:22px;padding:24px;box-shadow:0 12px 35px #10382d12;text-align:center}.brand{font-size:23px;font-weight:bold;color:#10382d}.brand span{color:#c39b45}.subtitle{color:#718078;font-size:13px}.status{margin:22px 0;padding:18px;border-radius:15px;background:#eef2ef;color:#53645a}.status.good{background:#e5f5e9;color:#176334}.status.bad{background:#fdeaea;color:#9b2424}.status.wait{background:#fff5df;color:#795a14}.details{text-align:right;margin-top:16px}.details p{border-bottom:1px solid #edf0ed;padding:8px 0;margin:0}.hint{font-size:12px;color:#87918b;margin-top:18px}
+</style>
+</head>
+<body>
+<main class="panel">
+  <div class="brand">شهر<span>+</span>پلاس</div>
+  <h2>بررسی اعتبار کارت عضویت</h2>
+  <p class="subtitle">سامانه بررسی کارت اعضای شهرپلاس برای فروشگاه‌های طرف قرارداد</p>
+  <div id="result" class="status wait">در حال بررسی کارت…</div>
+  <div id="details" class="details" hidden></div>
+  <p class="hint">این صفحه فقط نتیجه بررسی سامانه را نمایش می‌دهد. تصویر QR یا توکن کارت را با دیگران به اشتراک نگذارید.</p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(function(){
+  const result = document.getElementById("result");
+  const details = document.getElementById("details");
+  function show(message, type) {
+    result.className = "status " + (type || "wait");
+    result.textContent = message;
+  }
+  function safe(value) {
+    return String(value == null ? "" : value).replace(/[&<>"']/g, function(c) {
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+  async function verify() {
+    const token = decodeURIComponent(location.hash.slice(1));
+    if (!token || token.length < 12) {
+      show("کد کارت در این آدرس پیدا نشد. لطفاً QR کارت را دوباره اسکن کنید.", "bad");
+      return;
+    }
+    if (!window.supabase || !window.supabase.createClient) {
+      show("کتابخانه اتصال بارگذاری نشد. اتصال اینترنت را بررسی و دوباره تلاش کنید.", "bad");
+      return;
+    }
+    const client = window.supabase.createClient(
+      "https://ppwwrdexukgwwkgevyra.supabase.co",
+      "sb_publishable_wgUJe4lb8li66KOGoia2oA_7o83o1mf"
+    );
+    try {
+      const response = await client.rpc("verify_membership_card", {p_card_token: token});
+      if (response.error) {
+        console.error(response.error);
+        show("سرویس اعتبارسنجی هنوز در پایگاه داده فعال نشده یا موقتاً در دسترس نیست.", "wait");
+        return;
+      }
+      const data = Array.isArray(response.data) ? response.data[0] : response.data;
+      if (!data || data.valid !== true) {
+        show("این کارت معتبر نیست یا اعتبار آن به پایان رسیده است.", "bad");
+        return;
+      }
+      show("عضویت معتبر است", "good");
+      const rows = [
+        ["دارنده کارت", data.member_name],
+        ["شماره عضویت", data.card_number],
+        ["اعتبار تا", data.ends_at ? new Date(data.ends_at).toLocaleDateString("fa-IR") : "—"]
+      ];
+      details.innerHTML = rows.map(function(row){
+        return "<p><strong>" + safe(row[0]) + ":</strong> " + safe(row[1] || "—") + "</p>";
+      }).join("");
+      details.hidden = false;
+    } catch (error) {
+      console.error(error);
+      show("ارتباط با سامانه برقرار نشد. لطفاً دوباره تلاش کنید.", "bad");
+    }
+  }
+  verify();
+})();
+</script>
+</body>
+</html>
