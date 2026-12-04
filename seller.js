@@ -626,15 +626,16 @@
               if (redemption.error) throw redemption.error;
               const data = redemption.data || {};
 
+              const memberName = data.member_name ? String(data.member_name) : "عضو شهرپلاس";
               if (!data.valid) {
                 showScanResult(data.message || "عضویت معتبر نیست؛ تخفیف اعمال نشود.", "error");
               } else if (data.already_redeemed) {
-                showScanResult("این عضو امروز از تخفیف این فروشگاه استفاده کرده است؛ استفاده مجدد از فردا مجاز است.", "warning");
+                showScanResult(memberName + "\nاین عضو امروز از تخفیف این فروشگاه استفاده کرده است.\nاستفاده مجدد از فردا مجاز است.", "warning");
               } else if (!data.discount_available) {
-                showScanResult(data.message || "عضویت معتبر است؛ تخفیف فعالی ندارد.", "warning");
+                showScanResult(memberName + "\nعضویت معتبر است؛ اما تخفیف فعالی برای این فروشگاه وجود ندارد.", "warning");
               } else {
                 const percent = Number(data.discount_percent).toLocaleString("fa-IR");
-                showScanResult("عضویت معتبر است\n" + percent + "٪ تخفیف", "success");
+                showScanResult("✓ ثبت تخفیف انجام شد\n" + memberName + "\n" + percent + "٪ تخفیف", "success");
               }
             } catch (error) {
               console.error("ShahrPlus redemption failed:", error);
