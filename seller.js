@@ -417,7 +417,7 @@
     top.className = "admin-top";
     panel.appendChild(top);
     sellerText("h2", "شهرپلاس | حالت صندوق", top);
-    sellerText("p", "فقط QR کارت مشتری را اسکن کنید؛ بقیه مراحل خودکار انجام می‌شود.", top);
+    sellerText("p", "QR را اسکن کنید، مبلغ خرید را وارد کنید و پس از مشاهده محاسبه، ثبت نهایی را تأیید کنید.", top);
     const logout = sellerText("button", "خروج مدیر فروشگاه", top);
     logout.className = "btn logout";
     logout.type = "button";
@@ -450,7 +450,7 @@
     discountCard.className = "notice";
     panel.appendChild(discountCard);
     sellerText("h3", "تعریف تخفیف فروشگاه", discountCard);
-    sellerText("p", "درصد تخفیف را ثبت کنید؛ پس از تأیید مدیریت، هنگام اسکن کارت به‌صورت خودکار اعمال و ثبت می‌شود.", discountCard);
+    sellerText("p", "پس از تأیید مدیریت، تخفیف در مرحله صندوق محاسبه می‌شود و فقط پس از تأیید فروشنده ثبت خواهد شد.", discountCard);
     const discountTitle = document.createElement("input");
     discountTitle.className = "field";
     discountTitle.maxLength = 120;
@@ -570,6 +570,104 @@
 
     let scanBusy = false;
     let lastToken = "";
+    let pendingToken = "";
+    let pendingPreview = null;
+    let pendingRequestId = null;
+
+    const saleBox = document.createElement("div");
+    saleBox.className = "notice";
+    saleBox.style.display = "none";
+    card.appendChild(saleBox);
+    sellerText("h3", "ثبت خرید و محاسبه تخفیف", saleBox);
+    const saleInfo = sellerText("p", "", saleBox);
+    saleInfo.className = "muted";
+    const purchaseInput = document.createElement("input");
+    purchaseInput.className = "field";
+    purchaseInput.type = "number";
+    purchaseInput.inputMode = "numeric";
+    purchaseInput.min = "1";
+    purchaseInput.step = "1";
+    purchaseInput.placeholder = "مبلغ خرید به تومان";
+    saleBox.appendChild(purchaseInput);
+    const calculation = sellerText("div", "پس از واردکردن مبلغ خرید، مبلغ تخفیف نمایش داده می‌شود.", saleBox);
+    calculation.className = "data-status";
+    const confirmSale = sellerText("button", "تأیید و ثبت نهایی تخفیف", saleBox);
+    confirmSale.className = "btn";
+    confirmSale.type = "button";
+    confirmSale.disabled = true;
+    const cancelSale = sellerText("button", "لغو این اسکن", saleBox);
+    cancelSale.className = "member-btn";
+    cancelSale.type = "button";
+    cancelSale.style.marginRight = "8px";
+
+    function toman(value) {
+      return Math.round(Number(value) || 0).toLocaleString("fa-IR") + " تومان";
+    }
+    function refreshCalculation() {
+      const amount = Number(purchaseInput.value);
+      if (!pendingPreview || !Number.isSafeInteger(amount) || amount <= 0) {
+        calculation.textContent = "مبلغ خرید را به تومان وارد کنید.";
+        confirmSale.disabled = true;
+        return;
+      }
+      const minimum = Number(pendingPreview.minimum_purchase_toman || 0);
+      if (amount < minimum) {
+        calculation.textContent = "حداقل خرید برای این تخفیف " + toman(minimum) + " است.";
+        confirmSale.disabled = true;
+        return;
+      }
+      const off = Math.round(amount * Number(pendingPreview.discount_percent) / 100);
+      calculation.textContent = "مبلغ خرید: " + toman(amount) + " | تخفیف: " +
+        toman(off) + " | قابل پرداخت: " + toman(amount - off);
+      confirmSale.disabled = false;
+    }
+    purchaseInput.addEventListener("input", refreshCalculation);
+    cancelSale.addEventListener("click", function () {
+      pendingToken = "";
+      pendingPreview = null;
+      pendingRequestId = null;
+      purchaseInput.value = "";
+      saleBox.style.display = "none";
+      showScanResult("اسکن لغو شد؛ هیچ تخفیفی ثبت نشده است.", "warning");
+    });
+    confirmSale.addEventListener("click", async function () {
+      if (!pendingToken || !pendingPreview) return;
+      const amount = Number(purchaseInput.value);
+      if (!Number.isSafeInteger(amount) || amount <= 0) return;
+      confirmSale.disabled = true;
+      cancelSale.disabled = true;
+      showScanResult("در حال ثبت نهایی خرید...", "warning");
+      try {
+        if (!pendingRequestId) pendingRequestId = crypto.randomUUID();
+        const result = await client.rpc("confirm_membership_discount", {
+          p_token: pendingToken,
+          p_purchase_amount_toman: amount,
+          p_request_id: pendingRequestId
+        });
+        if (result.error) throw result.error;
+        const data = result.data || {};
+        showScanResult("✓ تخفیف با موفقیت ثبت شد\n" +
+          (data.member_name || pendingPreview.member_name || "عضو شهرپلاس") +
+          "\nمبلغ خرید: " + toman(data.purchase_amount_toman) +
+          "\nمبلغ تخفیف: " + toman(data.discount_amount_toman) +
+          "\nمبلغ قابل پرداخت: " + toman(data.final_amount_toman), "success");
+        saleBox.style.display = "none";
+        pendingToken = "";
+        pendingPreview = null;
+        pendingRequestId = null;
+        purchaseInput.value = "";
+      } catch (error) {
+        console.error("ShahrPlus final redemption failed:", error);
+        const msg = String(error && error.message || "");
+        showScanResult(msg.includes("already_redeemed_today")
+          ? "این عضو امروز از تخفیف این فروشگاه استفاده کرده است."
+          : msg.includes("minimum_purchase_not_met")
+            ? "مبلغ خرید به حداقل لازم نمی‌رسد."
+            : "ثبت نهایی انجام نشد. وضعیت کارت را بررسی کنید؛ برای جلوگیری از ثبت تکراری، دوباره با همان فرم تلاش کنید.", "error");
+        confirmSale.disabled = false;
+        cancelSale.disabled = false;
+      }
+    });
 
     function extractMembershipToken(value) {
       const raw = String(value || "").trim();
@@ -620,22 +718,29 @@
             }
             lastToken = token;
 
-            showScanResult("در حال بررسی کارت و ثبت تخفیف...", "warning");
+            showScanResult("در حال بررسی اعتبار عضویت؛ هنوز هیچ تخفیفی ثبت نمی‌شود...", "warning");
             try {
-              const redemption = await client.rpc("redeem_membership_discount", { p_token: token });
-              if (redemption.error) throw redemption.error;
-              const data = redemption.data || {};
-
-              const memberName = data.member_name ? String(data.member_name) : "عضو شهرپلاس";
+              const preview = await client.rpc("preview_membership_discount", { p_token: token });
+              if (preview.error) throw preview.error;
+              const data = preview.data || {};
+              const memberName = data.member_name || "عضو شهرپلاس";
               if (!data.valid) {
                 showScanResult(data.message || "عضویت معتبر نیست؛ تخفیف اعمال نشود.", "error");
               } else if (data.already_redeemed) {
-                showScanResult(memberName + "\nاین عضو امروز از تخفیف این فروشگاه استفاده کرده است.\nاستفاده مجدد از فردا مجاز است.", "warning");
+                showScanResult(memberName + "\\nاین عضو امروز از تخفیف این فروشگاه استفاده کرده است.", "warning");
               } else if (!data.discount_available) {
-                showScanResult(memberName + "\nعضویت معتبر است؛ اما تخفیف فعالی برای این فروشگاه وجود ندارد.", "warning");
+                showScanResult(memberName + "\\nعضویت معتبر است؛ اما تخفیف فعالی برای این فروشگاه وجود ندارد.", "warning");
               } else {
-                const percent = Number(data.discount_percent).toLocaleString("fa-IR");
-                showScanResult("✓ ثبت تخفیف انجام شد\n" + memberName + "\n" + percent + "٪ تخفیف", "success");
+                pendingToken = token;
+                pendingPreview = data;
+                pendingRequestId = null;
+                saleInfo.textContent = "عضویت معتبر است: " + memberName +
+                  " | تخفیف " + Number(data.discount_percent).toLocaleString("fa-IR") +
+                  "٪ | حداقل خرید: " + toman(data.minimum_purchase_toman || 0);
+                purchaseInput.value = "";
+                saleBox.style.display = "block";
+                refreshCalculation();
+                showScanResult("✓ عضویت معتبر است. مبلغ خرید را وارد کنید؛ هنوز تخفیفی ثبت نشده است.", "success");
               }
             } catch (error) {
               console.error("ShahrPlus redemption failed:", error);
