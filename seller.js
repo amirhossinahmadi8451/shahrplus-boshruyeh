@@ -520,8 +520,10 @@
 
               if (!data.valid) {
                 showScanResult(data.message || "عضویت معتبر نیست؛ تخفیف اعمال نشود.", "error");
+              } else if (data.already_redeemed) {
+                showScanResult("این عضو امروز از تخفیف این فروشگاه استفاده کرده است؛ استفاده مجدد از فردا مجاز است.", "warning");
               } else if (!data.discount_available) {
-                showScanResult("عضویت معتبر است؛ تخفیف فعالی ندارد.", "warning");
+                showScanResult(data.message || "عضویت معتبر است؛ تخفیف فعالی ندارد.", "warning");
               } else {
                 const percent = Number(data.discount_percent).toLocaleString("fa-IR");
                 showScanResult("عضویت معتبر است\n" + percent + "٪ تخفیف", "success");
