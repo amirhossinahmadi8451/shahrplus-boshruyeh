@@ -511,9 +511,12 @@ function renderStores() {
   function card(store, homeMode) {
     const discounts = getActiveDiscounts(store.id);
     const best = discounts[0];
-    const rawPhone = String(store.whatsapp_phone || store.phone || "").replace(/[^0-9]/g, "");
-    const whatsappNumber = rawPhone.startsWith("0") ? "98" + rawPhone.slice(1) : rawPhone;
+    const toEnglishDigits = value => String(value || "").replace(/[۰-۹]/g, digit => "۰۱۲۳۴۵۶۷۸۹".indexOf(digit));
+    const phoneDigits = toEnglishDigits(store.phone).replace(/[^0-9+]/g, "");
+    const whatsappDigits = toEnglishDigits(store.whatsapp_phone).replace(/[^0-9]/g, "");
+    const whatsappNumber = whatsappDigits.startsWith("0") ? "98" + whatsappDigits.slice(1) : whatsappDigits;
     const whatsappLink = whatsappNumber.length >= 10 ? "https://wa.me/" + whatsappNumber : "";
+    const phoneLink = phoneDigits.length >= 8 ? "tel:" + phoneDigits : "";
     let instagramLink = "";
     try {
       const rawInstagram = String(store.instagram_url || "");
@@ -530,6 +533,7 @@ function renderStores() {
         <p class="store-category">${safe(store.category)}</p>
         <p>${safe(store.description || "برای آشنایی بیشتر و سفارش، با این کسب‌وکار در ارتباط باش.")}</p>
         <div class="store-contact-actions">
+          ${phoneLink ? `<a href="${safe(phoneLink)}">تماس مستقیم</a>` : ""}
           ${whatsappLink ? `<a href="${safe(whatsappLink)}" target="_blank" rel="noopener noreferrer">سفارش در واتساپ</a>` : ""}
           ${instagramLink ? `<a href="${safe(instagramLink)}" target="_blank" rel="noopener noreferrer">صفحه اینستاگرام</a>` : ""}
           <button type="button" data-store-id="${safe(store.id)}">جزئیات بیشتر</button>
@@ -570,7 +574,7 @@ async function loadPublicData() {
   try {
     const [storesResult, discountsResult] = await Promise.all([
       client.from("public_stores")
-        .select("id,name,category,city,address,description,business_type,instagram_url,whatsapp_phone"),
+        .select("id,name,category,city,address,description,business_type,instagram_url,whatsapp_phone,phone"),
       client.from("public_discounts")
         .select("id,store_id,title,description,discount_percent,minimum_purchase,valid_from,valid_until")
     ]);
