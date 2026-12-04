@@ -232,14 +232,22 @@ footer strong{color:#f0d9a7;font-size:17px}
     </div>
     <h1>هر خرید، یک فرصت تازه برای <span style="color:#e2c78e">بیشتر ارزش گرفتن</span></h1>
     <p>با شهرپلاس، بهترین پیشنهادهای کسب‌وکارهای شهر خودت را پیدا کن؛ هوشمندانه‌تر خرید کن و از انتخاب‌های روزمره‌ات بیشتر سود ببر.</p>
-    <a class="btn" href="#stores">کشف پیشنهادهای شهر</a>
+    <a class="btn" href="#homeBusinesses">دیدن کسب‌وکارهای شهر</a>
   </div>
 </section>
 
 <main class="container" id="publicSite">
   <section class="intro">
-    <h2>به شهرپلاس خوش آمدید</h2>
-    <p class="muted">با عضویت در شهرپلاس، از پیشنهادها و تخفیف‌های کسب‌وکارهای طرف قرارداد بشرویه بهره‌مند شوید.</p>
+    <h2>بازار محلی بشرویه؛ در جیب تو</h2>
+    <p class="muted">از تولیدکننده‌های خانگی تا فروشگاه‌های شهر؛ کسب‌وکارهای واقعی بشرویه را کشف کن و مستقیم سفارش بده.</p>
+  </section>
+
+  <section class="marketplace-spotlight" id="homeBusinesses">
+    <div class="marketplace-heading">
+      <div><span class="marketplace-kicker">MADE IN BOSHRUYEH</span><h2>ویترین کسب‌وکارهای خانگی و آنلاین</h2><p>محصولات و خدماتی که شاید هنوز مغازه‌ای نداشته باشند، اما ارزش دیده‌شدن دارند.</p></div>
+      <button class="btn" type="button" id="introduceBusinessButton">کسب‌وکار خودت را معرفی کن</button>
+    </div>
+    <div class="stores home-business-list" id="homeBusinessList"><div class="empty">در حال آماده‌سازی ویترین محلی...</div></div>
   </section>
 
   <h2 class="section-title" id="categories">دسته‌بندی فروشگاه‌ها</h2>
@@ -471,34 +479,51 @@ function getActiveDiscounts(storeId) {
 
 function renderStores() {
   const search = $("search").value.trim().toLowerCase();
-  const displayStores = [...allStores];
-  const filtered = displayStores.filter(store => {
+  const matches = store => {
     const categoryMatch = activeCategory === "همه" || store.category === activeCategory;
     const searchMatch = !search ||
-      String(store.name || "").toLowerCase().includes(search) ||
-      String(store.category || "").toLowerCase().includes(search) ||
-      String(store.description || "").toLowerCase().includes(search);
+      [store.name, store.category, store.description].some(value => String(value || "").toLowerCase().includes(search));
     return categoryMatch && searchMatch;
-  });
+  };
+  const homeBusinesses = allStores.filter(store => ["home","online"].includes(store.business_type || "physical")).filter(matches);
+  const physicalStores = allStores.filter(store => !["home","online"].includes(store.business_type || "physical")).filter(matches);
 
-  if (!filtered.length) {
-    $("storeList").innerHTML = '<div class="empty">برای این دسته‌بندی موردی جهت نمایش پیدا نشد.</div>';
-    return;
-  }
-
-  $("storeList").innerHTML = filtered.map(store => {
+  function card(store, homeMode) {
     const discounts = getActiveDiscounts(store.id);
     const best = discounts[0];
+    const rawPhone = String(store.whatsapp_phone || store.phone || "").replace(/[^0-9]/g, "");
+    const whatsappNumber = rawPhone.startsWith("0") ? "98" + rawPhone.slice(1) : rawPhone;
+    const whatsappLink = whatsappNumber.length >= 10 ? "https://wa.me/" + whatsappNumber : "";
+    let instagramLink = "";
+    try {
+      const rawInstagram = String(store.instagram_url || "");
+      const parsed = new URL(rawInstagram.startsWith("@")
+        ? "https://instagram.com/" + rawInstagram.slice(1)
+        : rawInstagram.startsWith("http") ? rawInstagram : "https://instagram.com/" + rawInstagram);
+      if (["instagram.com","www.instagram.com"].includes(parsed.hostname)) instagramLink = parsed.href;
+    } catch (_) {}
     return `
-      <article class="store">
-        <span class="discount">${best ? safe(best.discount_percent) + "٪ تخفیف" : "عضو شهرپلاس"}</span>
+      <article class="store ${homeMode ? "home-business-card" : ""}">
+        <div class="store-card-top"><span class="business-kind">${homeMode ? (store.business_type === "online" ? "کسب‌وکار آنلاین" : "تولیدکننده خانگی") : "فروشگاه حضوری"}</span>
+        <span class="discount">${best ? safe(best.discount_percent) + "٪ تخفیف" : "پیشنهاد محلی"}</span></div>
         <h3>${safe(store.name)}</h3>
-        <p>${safe(store.category)}</p>
-        <p>${safe(store.description || "برای آشنایی بیشتر جزئیات را ببینید.")}</p>
-        <button type="button" data-store-id="${safe(store.id)}">مشاهده جزئیات</button>
+        <p class="store-category">${safe(store.category)}</p>
+        <p>${safe(store.description || "برای آشنایی بیشتر و سفارش، با این کسب‌وکار در ارتباط باش.")}</p>
+        <div class="store-contact-actions">
+          ${whatsappLink ? `<a href="${safe(whatsappLink)}" target="_blank" rel="noopener noreferrer">سفارش در واتساپ</a>` : ""}
+          ${instagramLink ? `<a href="${safe(instagramLink)}" target="_blank" rel="noopener noreferrer">صفحه اینستاگرام</a>` : ""}
+          <button type="button" data-store-id="${safe(store.id)}">جزئیات بیشتر</button>
+        </div>
       </article>
     `;
-  }).join("");
+  }
+
+  $("homeBusinessList").innerHTML = homeBusinesses.length
+    ? homeBusinesses.map(store => card(store, true)).join("")
+    : '<div class="empty">هنوز کسب‌وکار خانگی یا آنلاینی منتشر نشده؛ اولین نفر باش و کسب‌وکارت را معرفی کن.</div>';
+  $("storeList").innerHTML = physicalStores.length
+    ? physicalStores.map(store => card(store, false)).join("")
+    : '<div class="empty">برای این دسته‌بندی فروشگاه حضوری‌ای پیدا نشد.</div>';
 }
 
 function showStore(id) {
@@ -525,7 +550,7 @@ async function loadPublicData() {
   try {
     const [storesResult, discountsResult] = await Promise.all([
       client.from("public_stores")
-        .select("id,name,category,city,address,description"),
+        .select("id,name,category,city,address,description,business_type,instagram_url,whatsapp_phone"),
       client.from("public_discounts")
         .select("id,store_id,title,description,discount_percent,minimum_purchase,valid_from,valid_until")
     ]);
