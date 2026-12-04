@@ -44,6 +44,8 @@
     '</div>'
   ].join("");
   document.body.appendChild(modal);
+  const introduceBusinessButton = $("introduceBusinessButton");
+  if (introduceBusinessButton) introduceBusinessButton.addEventListener("click", openModal);
   $("sellerClose").addEventListener("click", closeModal);
   $("sellerModeToggle").addEventListener("click", toggleMode);
   $("sellerApplicationSubmit").addEventListener("click", submitApplication);
