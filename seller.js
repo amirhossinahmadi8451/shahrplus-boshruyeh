@@ -357,7 +357,7 @@
       baseRenderStores();
       (typeof allStores !== "undefined" ? allStores : []).forEach(function (store) {
         if (!store.photo_path) return;
-        const button = Array.from(document.querySelectorAll("#storeList [data-store-id]"))
+        const button = Array.from(document.querySelectorAll("#storeList [data-store-id], #homeBusinessList [data-store-id]"))
           .find(function (item) { return item.dataset.storeId === String(store.id); });
         const card = button && button.closest(".store");
         if (!card || card.querySelector(".store-photo")) return;
