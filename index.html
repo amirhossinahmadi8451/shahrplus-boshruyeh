@@ -1462,7 +1462,7 @@ restoreAdminSession();
   var dateNode=document.getElementById("dailyHubDate");
   if(!dateNode) return;
   try{
-    dateNode.textContent=new Intl.DateTimeFormat("fa-IR-u-ca-persian",{weekday:"long",day:"numeric",month:"long"}).format(new Date());
+    dateNode.textContent=new Intl.DateTimeFormat("fa-IR-u-ca-persian",{timeZone:"Asia/Tehran",weekday:"long",day:"numeric",month:"long"}).format(new Date());
   }catch(e){dateNode.textContent="همراه هر روز بشرویه";}
 })();
 </script>
