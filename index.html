@@ -7,6 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="شهرپلاس؛ ویترین کسب‌وکارهای خانگی، آنلاین و فروشگاه‌های بشرویه. کسب‌وکارهای محلی را پیدا کنید و مستقیم سفارش دهید.">
 <meta name="theme-color" content="#10382d">
 <title>شهرپلاس | باشگاه تخفیف بشرویه</title>
 <style>
@@ -231,6 +232,19 @@ footer strong{color:#f0d9a7;font-size:17px}
 @media(max-width:720px){.marketplace-heading{align-items:flex-start;flex-direction:column}.marketplace-heading .btn{width:100%}.home-business-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:390px){.home-business-list{grid-template-columns:1fr}}
 
+
+/* Founding local-business invitation */
+.founder-invite{position:relative;overflow:hidden;margin:34px 0 42px;padding:clamp(22px,4vw,38px);border:1px solid #e3dcc8;border-radius:28px;background:radial-gradient(circle at 95% 5%,#d7b97825,transparent 28%),linear-gradient(125deg,#102f28,#1c5844);color:#fff;box-shadow:0 20px 50px #102f2817}
+.founder-invite .invite-kicker{color:#e5ca91;font-size:11px;letter-spacing:1.5px;font-weight:bold}
+.founder-invite h2{font-size:clamp(22px,3vw,31px);line-height:1.7;margin:8px 0;color:#fff}
+.founder-invite>p{max-width:760px;color:#d9e7de;font-size:14px;margin:0}
+.invite-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:23px 0}
+.invite-step{padding:15px;border:1px solid #ffffff24;border-radius:17px;background:#ffffff0b}
+.invite-step strong{display:block;color:#f0d9a7;font-size:13px;margin-bottom:5px}
+.invite-step span{font-size:12px;color:#dce8e0}
+.founder-invite .btn{display:inline-flex;text-decoration:none;margin-top:3px}
+@media(max-width:650px){.invite-steps{grid-template-columns:1fr;gap:9px}.invite-step{padding:12px 14px}.founder-invite{margin:26px 0 32px}}
+
 </style>
 </head>
 <body>
@@ -268,6 +282,19 @@ footer strong{color:#f0d9a7;font-size:17px}
       <button class="btn" type="button" id="introduceBusinessButton">کسب‌وکار خودت را معرفی کن</button>
     </div>
     <div class="stores home-business-list" id="homeBusinessList"><div class="empty">در حال آماده‌سازی ویترین محلی...</div></div>
+  </section>
+
+
+  <section class="founder-invite" id="joinShahrplus">
+    <span class="invite-kicker">FOR LOCAL CREATORS &amp; BUSINESSES</span>
+    <h2>مغازه نداری؟ باز هم می‌توانی در شهرپلاس دیده شوی.</h2>
+    <p>اگر در بشرویه محصولی تولید می‌کنی، در خانه سفارش می‌گیری، فروشگاه اینترنتی داری یا خدمات ارائه می‌دهی، شهرپلاس می‌تواند ویترین معرفی تو به مشتریان محلی باشد.</p>
+    <div class="invite-steps">
+      <div class="invite-step"><strong>۱. معرفی کسب‌وکار</strong><span>اطلاعات و راه ارتباطی خودت را ثبت کن.</span></div>
+      <div class="invite-step"><strong>۲. بررسی و تأیید</strong><span>تیم شهرپلاس اطلاعات را بررسی می‌کند.</span></div>
+      <div class="invite-step"><strong>۳. دیده‌شدن در شهر</strong><span>مردم کسب‌وکارت را پیدا می‌کنند و مستقیم با تو ارتباط می‌گیرند.</span></div>
+    </div>
+    <a class="btn" href="#homeBusinesses">ثبت معرفی کسب‌وکار</a>
   </section>
 
   <h2 class="section-title" id="categories">دسته‌بندی کسب‌وکارها</h2>
