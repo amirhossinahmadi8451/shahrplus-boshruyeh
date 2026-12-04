@@ -89,11 +89,6 @@
     const photo = $("sellerBusinessPhoto").files && $("sellerBusinessPhoto").files[0];
     if (!email || !password || (authMode === "signup" && !ownerName)) return message("ایمیل، رمز عبور و نام صاحب فروشگاه را کامل کنید.", true);
     if (password.length < 6) return message("رمز عبور باید حداقل ۶ کاراکتر باشد.", true);
-    if (!businessName || !category) return message("نام کسب‌وکار و دسته‌بندی را وارد کنید.", true);
-    if (!phone && !whatsappPhone) return message("برای ارتباط مشتری، شماره تماس یا واتساپ را وارد کنید.", true);
-    if (instagramUrl && !/^(@?[a-zA-Z0-9._]{1,30}|https?:\/\/(www\.)?instagram\.com\/[a-zA-Z0-9._]+\/?$)/i.test(instagramUrl)) return message("آدرس اینستاگرام معتبر نیست؛ نام کاربری یا لینک صفحه را وارد کنید.", true);
-    if (photo && (!["image/jpeg","image/png","image/webp"].includes(photo.type) || photo.size > 5 * 1024 * 1024)) return message("عکس باید JPG یا PNG یا WEBP و حداکثر ۵ مگابایت باشد.", true);
-
     const submit = $("sellerApplicationSubmit");
     submit.disabled = true;
     submit.textContent = "لطفاً صبر کنید...";
@@ -128,6 +123,11 @@
         await window.showSellerPanel();
         return;
       }
+
+      if (!businessName || !category) return message("نام کسب‌وکار و دسته‌بندی را وارد کنید.", true);
+      if (!phone && !whatsappPhone) return message("برای ارتباط مشتری، شماره تماس یا واتساپ را وارد کنید.", true);
+      if (instagramUrl && !/^(@?[a-zA-Z0-9._]{1,30}|https?:\/\/(www\.)?instagram\.com\/[a-zA-Z0-9._]+\/?$)/i.test(instagramUrl)) return message("آدرس اینستاگرام معتبر نیست؛ نام کاربری یا لینک صفحه را وارد کنید.", true);
+      if (photo && (!["image/jpeg","image/png","image/webp"].includes(photo.type) || photo.size > 5 * 1024 * 1024)) return message("عکس باید JPG یا PNG یا WEBP و حداکثر ۵ مگابایت باشد.", true);
 
       currentStep = "بررسی درخواست قبلی";
       message("پروفایل بررسی شد؛ در حال بررسی درخواست قبلی...");
