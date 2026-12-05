@@ -267,7 +267,8 @@
     if (share) {
       const ad = ads.find(item => item.id === share.dataset.spShare);
       if (!ad || ad.status !== "approved") return;
-      const url = new URL("/agahi/" + encodeURIComponent(ad.id), window.location.origin);
+      const url = new URL(window.location.pathname || "/", window.location.origin);
+      url.hash = "agahi-" + ad.id;
       try {
         const shareText = ad.title + " | " + money(ad.price_toman) + " · نیازمندی‌های بشرویه در شهرپلاس";
         if (navigator.share) await navigator.share({title:ad.title,text:shareText,url:url.toString()});
