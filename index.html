@@ -162,6 +162,11 @@ header{
 .hero h1{max-width:680px;font-size:clamp(30px,5vw,53px);line-height:1.55;letter-spacing:-1.5px;margin:12px 0}
 .hero p{max-width:560px;font-size:16px;color:#d4e4da;margin:10px 0 24px}
 .hero .btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;padding:13px 25px}
+.hero-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.hero-business-cta{display:inline-flex;align-items:center;justify-content:center;padding:12px 22px;border:1px solid #d7b978;border-radius:999px;background:transparent;color:#f3dfb7;font:inherit;font-size:13px;font-weight:800;cursor:pointer}
+.hero-trust{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:17px;color:#d4e4da;font-size:11px}
+.hero-trust i{color:#d7b978;font-style:normal}
+@media(max-width:720px){.hero-actions{display:grid;grid-template-columns:1fr}.hero-actions>*{width:100%;min-height:46px}.hero-trust{justify-content:center;line-height:2.1}}
 .container{max-width:1180px;padding:38px 22px;margin:auto}
 .intro{text-align:right;max-width:780px;margin:4px 0 38px}
 .intro h2{font-size:clamp(23px,3vw,31px);letter-spacing:-.7px;margin-bottom:5px}
@@ -399,7 +404,13 @@ footer strong{color:#f0d9a7;font-size:17px}
     <div class="hero-eyebrow"><span aria-hidden="true"></span> همراه روزانه مردم بشرویه</div>
     <h1>بشرویه را هر روز، <span>یک‌جا دنبال کن</span></h1>
     <p>از خبر و اطلاعیه‌های شهر تا کسب‌وکارهای محلی، خدمات و پیشنهادهای خرید؛ همه در شهرپلاس.</p>
-    <a class="btn" href="#todayInBoshruyeh">رفتن به امروز در بشرویه</a>
+    <div class="hero-actions">
+      <a class="btn" href="#todayInBoshruyeh">رفتن به امروز در بشرویه</a>
+      <button class="hero-business-cta" type="button" id="heroJoinBusinessButton">کسب‌وکارم را رایگان معرفی می‌کنم</button>
+    </div>
+    <div class="hero-trust" aria-label="مزایای معرفی کسب‌وکار">
+      <span>بدون نیاز به مغازه</span><i aria-hidden="true">•</i><span>مناسب کسب‌وکار خانگی و آنلاین</span><i aria-hidden="true">•</i><span>ثبت معرفی اولیه رایگان</span>
+    </div>
   </div>
 </section>
 
