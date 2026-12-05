@@ -634,6 +634,74 @@
       referralCount.textContent = "آمار معرفی‌ها فعلاً در دسترس نیست.";
     }
 
+    // A ready-to-share local promotion kit turns every approved seller into a simple
+    // distribution channel for their own storefront and for the ShahrPlus network.
+    const promoCard = document.createElement("section");
+    promoCard.className = "notice";
+    panel.appendChild(promoCard);
+    sellerText("h3", "متن آماده معرفی کسب‌وکار شما", promoCard);
+    sellerText("p", "بدون نوشتن متن تبلیغاتی، معرفی ویترین خودتان را در واتساپ، تلگرام یا استوری منتشر کنید.", promoCard);
+    const publicStoreUrl = new URL("/kasbokar/" + encodeURIComponent(store.id), window.location.origin).href;
+    const customerPromoText = "🌟 با کسب‌وکار «" + store.name + "» در شهرپلاس آشنا شوید\n" +
+      (store.category ? "دسته‌بندی: " + store.category + "\n" : "") +
+      "برای دیدن معرفی و راه‌های سفارش، این لینک را باز کنید:\n" + publicStoreUrl +
+      "\n\nبازار محلی بشرویه؛ شهرپلاس";
+    const businessInviteText = "سلام! 👋\n" +
+      "اگر محصول یا خدمتی برای عرضه دارید، می‌توانید آن را رایگان در شهرپلاس بشرویه معرفی کنید؛ حتی اگر کسب‌وکارتان خانگی یا آنلاین است.\n" +
+      "برای ثبت درخواست از لینک اختصاصی من استفاده کنید:\n" + referralUrl.href;
+    const promoActions = document.createElement("div");
+    promoActions.className = "actions";
+    promoCard.appendChild(promoActions);
+    const shareCustomers = sellerText("button", "معرفی ویترین به مشتری‌ها", promoActions);
+    shareCustomers.className = "btn";
+    shareCustomers.type = "button";
+    const copyCustomers = sellerText("button", "کپی متن استوری و وضعیت", promoActions);
+    copyCustomers.className = "member-btn";
+    copyCustomers.type = "button";
+    const copyBusinessInvite = sellerText("button", "کپی دعوت کسب‌وکارها", promoActions);
+    copyBusinessInvite.className = "member-btn";
+    copyBusinessInvite.type = "button";
+    const promoMessage = sellerText("div", "", promoCard);
+    promoMessage.className = "data-status";
+    async function copyPromoText(value, successText) {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(value);
+        } else {
+          const helper = document.createElement("textarea");
+          helper.value = value;
+          helper.style.position = "fixed";
+          helper.style.opacity = "0";
+          document.body.appendChild(helper);
+          helper.select();
+          const copied = document.execCommand("copy");
+          helper.remove();
+          if (!copied) throw new Error("copy_unavailable");
+        }
+        promoMessage.textContent = successText;
+      } catch (_) {
+        promoMessage.textContent = "کپی خودکار در دسترس نیست؛ لینک ویترین: " + publicStoreUrl;
+      }
+    }
+    shareCustomers.addEventListener("click", async function () {
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: "معرفی " + store.name + " در شهرپلاس", text: customerPromoText });
+          promoMessage.textContent = "متن معرفی برای اشتراک‌گذاری آماده شد.";
+        } catch (error) {
+          if (error && error.name !== "AbortError") promoMessage.textContent = "اشتراک‌گذاری انجام نشد؛ متن آماده را کپی کنید.";
+        }
+      } else {
+        await copyPromoText(customerPromoText, "متن معرفی و لینک ویترین کپی شد؛ آن را در وضعیت یا استوری منتشر کنید.");
+      }
+    });
+    copyCustomers.addEventListener("click", function () {
+      copyPromoText(customerPromoText, "متن استوری و وضعیت به همراه لینک ویترین کپی شد.");
+    });
+    copyBusinessInvite.addEventListener("click", function () {
+      copyPromoText(businessInviteText, "متن دعوت کسب‌وکارها به همراه لینک اختصاصی معرف کپی شد.");
+    });
+
     // Seller-owned public storefront profile editor. RLS keeps status and ownership immutable.
     // A direct public link makes each approved storefront easy to promote outside ShahrPlus.
     const storefrontCard = document.createElement("section");
