@@ -93,6 +93,7 @@
 
   const $id = id => document.getElementById(id);
   const types = {sell:"برای فروش",service:"خدمات",wanted:"خریدارم",rent:"اجاره"};
+  const statuses = {pending:"در انتظار بررسی",approved:"منتشرشده",rejected:"ردشده",archived:"بایگانی‌شده"};
   let ads = [];
   let activeKind = "";
   let myAdsMode = false;
@@ -119,7 +120,7 @@
       const wa = digits(ad.whatsapp_phone || ad.contact_phone).replace(/[^0-9]/g, "").replace(/^0/,"98");
       const waHref = wa.length >= 10 ? "https://wa.me/" + wa : "";
       const date = new Date(ad.created_at).toLocaleDateString("fa-IR");
-      return '<article class="sp-ad"><div class="sp-ad-top"><span class="sp-ad-type">' + safe(types[ad.ad_type] || "آگهی") + ' · ' + safe(ad.category) + '</span><span class="sp-ad-date">' + safe(date) + '</span></div><h3>' + safe(ad.title) + '</h3><p class="sp-ad-desc">' + safe(ad.description) + '</p><div class="sp-ad-meta"><span>' + safe(ad.city) + '</span><strong class="sp-ad-price">' + safe(money(ad.price_toman)) + '</strong></div><div class="sp-ad-contact">' + (phone ? '<a href="' + safe(phone) + '">تماس</a>' : '') + (waHref ? '<a href="' + safe(waHref) + '" target="_blank" rel="noopener noreferrer">واتساپ</a>' : '') + '</div></article>';
+      return '<article class="sp-ad"><div class="sp-ad-top"><span class="sp-ad-type">' + safe(types[ad.ad_type] || "آگهی") + ' · ' + safe(ad.category) + (myAdsMode ? ' · ' + safe(statuses[ad.status] || ad.status) : '') + '</span><span class="sp-ad-date">' + safe(date) + '</span></div><h3>' + safe(ad.title) + '</h3><p class="sp-ad-desc">' + safe(ad.description) + '</p><div class="sp-ad-meta"><span>' + safe(ad.city) + '</span><strong class="sp-ad-price">' + safe(money(ad.price_toman)) + '</strong></div><div class="sp-ad-contact">' + (phone ? '<a href="' + safe(phone) + '">تماس</a>' : '') + (waHref ? '<a href="' + safe(waHref) + '" target="_blank" rel="noopener noreferrer">واتساپ</a>' : '') + '</div></article>';
     }).join("") : '<div class="sp-market-empty">' + (myAdsMode ? "هنوز آگهی‌ای در حساب شما ثبت نشده است." : "آگهی منطبق پیدا نشد. اولین آگهی این دسته را ثبت کن.") + '</div>';
   }
 
@@ -141,6 +142,7 @@
     }
     ads = data || [];
     myAdsMode = own;
+    $id("spMyAds").textContent = own ? "بازگشت به همه آگهی‌ها" : "آگهی‌های من";
     renderAds();
   }
 
@@ -154,7 +156,7 @@
   function closeAdModal() { $id("spAdModal").style.display = "none"; }
 
   $id("spCreateAd").addEventListener("click",openAdModal);
-  $id("spMyAds").addEventListener("click",() => loadAds(true));
+  $id("spMyAds").addEventListener("click",() => loadAds(!myAdsMode));
   $id("spAdClose").addEventListener("click",closeAdModal);
   $id("spAdModal").addEventListener("click",e => { if (e.target === $id("spAdModal")) closeAdModal(); });
   $id("spAdSearch").addEventListener("input",renderAds);
