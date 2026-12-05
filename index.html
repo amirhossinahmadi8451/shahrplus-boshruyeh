@@ -701,6 +701,7 @@ const categories = [
 
 let allStores = [];
 let allProducts = [];
+let publicProductPhotoUrls = new Map();
 let allAds = [];
 let allDiscounts = [];
 let adminStores = [];
@@ -907,7 +908,9 @@ function renderStores() {
   function productCard(product) {
     const store = allStores.find(item=>item.id===product.store_id);
     const price = product.price_toman !== null && product.price_toman !== undefined ? Number(product.price_toman).toLocaleString("fa-IR")+" تومان" : product.price_label || "قیمت توافقی";
+    const photoUrl = publicProductPhotoUrls.get(product.id);
     return '<article class="store home-business-card home-product-card">'+
+      (photoUrl ? '<img class="home-product-photo" src="'+safe(photoUrl)+'" alt="'+safe(product.name)+'" loading="lazy" style="width:100%;height:180px;object-fit:cover;border-radius:14px;margin:0 0 12px">' : '')+
       '<div class="store-card-top"><span class="business-kind">محصول یا خدمت</span><span class="discount">'+safe(product.category || "محلی")+'</span></div>'+
       '<h3>'+safe(product.name)+'</h3><p class="store-category">'+safe(store ? store.name : "کسب‌وکار بشرویه")+'</p>'+
       '<p>'+safe(product.description || "برای دریافت جزئیات و سفارش، صفحه محصول را ببین.")+'</p>'+
@@ -969,6 +972,14 @@ function showProduct(id) {
   title.textContent = product.name || "محصول یا خدمت";
   title.style.cssText = "font-size:clamp(23px,5vw,30px);line-height:1.7;margin:20px 0 5px;color:#10382d";
   panel.appendChild(title);
+  const photoUrl = publicProductPhotoUrls.get(product.id);
+  if (photoUrl) {
+    const image = document.createElement("img");
+    image.src = photoUrl; image.alt = product.name || "تصویر محصول";
+    image.loading = "lazy";
+    image.style.cssText = "width:100%;max-height:300px;object-fit:cover;border-radius:17px;margin:18px 0 4px";
+    panel.appendChild(image);
+  }
   const meta = document.createElement("p");
   meta.textContent = [product.category || "محلی",store ? store.name : "کسب‌وکار بشرویه"].join(" · ");
   meta.style.cssText = "font-size:12px;color:#78877f;margin:0 0 14px";
@@ -1210,7 +1221,7 @@ async function loadPublicData() {
       client.from("public_discounts")
         .select("id,store_id,title,description,discount_percent,minimum_purchase,valid_from,valid_until"),
       client.from("store_products")
-        .select("id,store_id,name,description,category,price_toman,price_label,created_at")
+        .select("id,store_id,name,description,category,price_toman,price_label,photo_path,created_at")
         .eq("status","approved").eq("is_active",true).order("created_at",{ascending:false}).limit(120),
       client.from("marketplace_ads")
         .select("id,title,description,category,ad_type,price_toman,city,created_at,expires_at")
@@ -1223,6 +1234,20 @@ async function loadPublicData() {
     allStores = storesResult.data || [];
     allDiscounts = discountsResult.data || [];
     allProducts = productsResult.error ? [] : (productsResult.data || []);
+    publicProductPhotoUrls = new Map();
+    if (!productsResult.error) {
+      const photoPaths = Array.from(new Set(allProducts.map(item => item.photo_path).filter(Boolean)));
+      if (photoPaths.length) {
+        try {
+          const signedPhotos = await client.storage.from("store-photos").createSignedUrls(photoPaths, 3600);
+          if (signedPhotos.error) console.warn("Public product photos are temporarily unavailable:", signedPhotos.error);
+          else {
+            const urlsByPath = new Map((signedPhotos.data || []).filter(item => item.path && item.signedUrl).map(item => [item.path,item.signedUrl]));
+            allProducts.forEach(item => { if (item.photo_path && urlsByPath.has(item.photo_path)) publicProductPhotoUrls.set(item.id,urlsByPath.get(item.photo_path)); });
+          }
+        } catch (photoError) { console.warn("Could not load public product photos:",photoError); }
+      }
+    }
     allAds = adsResult.error ? [] : (adsResult.data || []);
     if (productsResult.error) console.warn("Product catalog search is temporarily unavailable:",productsResult.error);
     if (adsResult.error) console.warn("Classified search is temporarily unavailable:",adsResult.error);
