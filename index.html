@@ -470,6 +470,55 @@ footer strong{color:#f0d9a7;font-size:17px}
   .modal button{max-width:100%;white-space:normal;line-height:1.8}
 }
 
+
+/* Compact mobile header: keep every navigation action reachable */
+@media(max-width:720px){
+  header{
+    display:flex;
+    flex-direction:column;
+    align-items:stretch;
+    gap:11px;
+    padding:13px 14px 12px;
+  }
+  .logo{
+    align-self:flex-end;
+    font-size:23px;
+    line-height:1.5;
+  }
+  .header-actions{
+    display:flex;
+    width:100%;
+    max-width:100%;
+    min-width:0;
+    flex-wrap:nowrap;
+    gap:7px;
+    overflow-x:auto;
+    overflow-y:hidden;
+    padding:1px 0 7px;
+    -webkit-overflow-scrolling:touch;
+    scrollbar-width:thin;
+    scroll-snap-type:x proximity;
+  }
+  .header-actions>a,
+  .header-actions button{
+    flex:0 0 auto;
+    scroll-snap-align:start;
+  }
+  .header-actions>a{
+    display:inline-flex!important;
+    white-space:nowrap;
+  }
+  .header-actions .btn{
+    display:inline-flex!important;
+  }
+}
+@media(max-width:390px){
+  header{padding-right:12px;padding-left:12px}
+  .header-actions{gap:6px}
+  .header-actions>a{font-size:11px!important}
+  .header-actions .btn,.header-actions .member-btn{font-size:11px;padding:8px 10px}
+}
+
 </style>
 </head>
 <body>
