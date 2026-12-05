@@ -1106,12 +1106,12 @@ function showStore(id, updateHash = true) {
   share.type="button"; share.textContent="اشتراک‌گذاری ویترین";
   share.style.cssText="border:1px solid #d9e1d8;border-radius:99px;padding:11px 16px;background:#fff;color:#234b39;font-weight:bold;cursor:pointer";
   share.addEventListener("click",async()=>{
-    const url=location.origin+"/kasbokar/"+encodeURIComponent(store.id);
+    const url=new URL(location.pathname || "/",location.origin); url.hash="business-"+store.id; const shareUrl=url.href;
     try {
-      if (navigator.share) await navigator.share({title:store.name+" | شهرپلاس",text:"ویترین "+store.name+" در شهرپلاس بشرویه",url});
-      else if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(url); share.textContent="لینک کپی شد"; }
-      else { window.prompt("لینک ویترین را کپی کنید:",url); }
-    } catch(error) { if(error && error.name!=="AbortError") window.prompt("لینک ویترین:",url); }
+      if (navigator.share) await navigator.share({title:store.name+" | شهرپلاس",text:"ویترین "+store.name+" در شهرپلاس بشرویه",url:shareUrl});
+      else if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(shareUrl); share.textContent="لینک کپی شد"; }
+      else { window.prompt("لینک ویترین را کپی کنید:",shareUrl); }
+    } catch(error) { if(error && error.name!=="AbortError") window.prompt("لینک ویترین:",shareUrl); }
   });
   actions.appendChild(share);
   panel.appendChild(actions);
@@ -2158,7 +2158,7 @@ restoreAdminSession();
   }catch(e){dateNode.textContent="همراه هر روز بشرویه";}
 })();
 </script>
-<script src="./marketplace.js?v=20261205-directad1"></script>
+<script src="./marketplace.js?v=20261205-store-share1"></script>
 <script>
 (function () {
   const formatter = new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
