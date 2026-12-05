@@ -101,6 +101,10 @@
   function openModal() {
     authMode = "signup";
     updateMode();
+    const requestedType = new URLSearchParams(window.location.search).get("type") || "";
+    if (["home", "online", "physical"].includes(requestedType)) {
+      $("sellerBusinessType").value = requestedType;
+    }
     $("sellerApplicationMessage").textContent = referralStoreId()
       ? "از طریق دعوت یک کسب‌وکار محلی وارد شده‌اید؛ درخواست شما پس از تأیید به نام معرف ثبت می‌شود."
       : "";
@@ -571,12 +575,26 @@
     sellerText("p", "این لینک را برای کسب‌وکارهای خانگی، آنلاین و فروشگاه‌های بشرویه بفرستید. اگر درخواست آن‌ها تأیید شود، به‌عنوان معرفی‌شده توسط شما ثبت خواهد شد.", referralCard);
     const referralUrl = new URL("/kasbokar-hanegi", window.location.origin);
     referralUrl.searchParams.set("invite", store.id);
+    const referralTypeLabel = sellerText("label", "نوع کسب‌وکار مخاطب", referralCard);
+    referralTypeLabel.style.display = "block";
+    referralTypeLabel.style.marginTop = "12px";
+    const referralType = document.createElement("select");
+    referralType.className = "field";
+    referralType.innerHTML = '<option value="home">کسب‌وکار خانگی</option><option value="online">کسب‌وکار آنلاین</option>';
+    referralType.value = "home";
+    referralTypeLabel.appendChild(referralType);
+    referralUrl.searchParams.set("type", referralType.value);
     const referralLink = document.createElement("input");
     referralLink.className = "field";
     referralLink.readOnly = true;
     referralLink.value = referralUrl.href;
     referralLink.setAttribute("aria-label", "لینک اختصاصی دعوت شهرپلاس");
     referralCard.appendChild(referralLink);
+    referralType.addEventListener("change", function () {
+      referralUrl.searchParams.set("type", referralType.value);
+      referralLink.value = referralUrl.href;
+      referralMessage.textContent = "لینک دعوت برای " + (referralType.value === "online" ? "کسب‌وکار آنلاین" : "کسب‌وکار خانگی") + " آماده شد.";
+    });
     const referralActions = document.createElement("div");
     referralActions.className = "actions";
     referralCard.appendChild(referralActions);
