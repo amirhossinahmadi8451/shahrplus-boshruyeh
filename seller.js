@@ -804,8 +804,8 @@
     panel.appendChild(storefrontCard);
     sellerText("h3", "لینک اختصاصی ویترین شما", storefrontCard);
     sellerText("p", "این لینک را در بیو، استوری، پیام‌رسان‌ها و آگهی‌ها قرار دهید تا مشتری مستقیم وارد صفحه کسب‌وکار شما در شهرپلاس شود.", storefrontCard);
-    sellerText("p", "آگهی‌های فروش و خدماتی که با همین حساب ثبت کنید، پس از تأیید مدیریت به‌صورت خودکار در این ویترین هم نمایش داده می‌شوند.", storefrontCard);
-    const addStoreItem = sellerText("button", "＋ ثبت محصول یا خدمت در ویترین", storefrontCard);
+    sellerText("p", "محصولات و خدمات را در بخش مدیریت محصولات همین پنل به ویترین اضافه کنید. آگهی‌های خریدوفروش و درخواست خدمات نیز از مسیر نیازمندی‌ها ثبت می‌شوند.", storefrontCard);
+    const addStoreItem = sellerText("button", "＋ ثبت آگهی در نیازمندی‌ها", storefrontCard);
     addStoreItem.className = "btn";
     addStoreItem.type = "button";
     addStoreItem.addEventListener("click", function () {
@@ -1131,8 +1131,9 @@
       profileCard.scrollIntoView({behavior:"smooth",block:"start"});
       profileName.focus();
     });
-    const productStep = launchStep("۲", "ثبت اولین محصول یا خدمت", "آگهی پس از تأیید مدیریت در ویترین شما دیده می‌شود", "ثبت محصول", function () {
-      addStoreItem.click();
+    const productStep = launchStep("۲", "ثبت اولین محصول یا خدمت", "محصول پس از تأیید مدیریت در ویترین اختصاصی شما دیده می‌شود", "ثبت محصول", function () {
+      productCard.scrollIntoView({behavior:"smooth",block:"start"});
+      productName.focus();
     });
     const shareStep = launchStep("۳", "معرفی ویترین به مشتری‌ها", "لینک اختصاصی را در استوری و پیام‌رسان‌ها منتشر کنید", "اشتراک‌گذاری", function () {
       shareStorefront.click();
