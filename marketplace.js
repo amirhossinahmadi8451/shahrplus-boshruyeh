@@ -191,8 +191,9 @@
       if (!ad || !myAdsMode || !confirm("این آگهی در انتظار بررسی حذف شود؟")) return;
       del.disabled = true;
       try {
-        const {error} = await client.from("marketplace_ads").delete().eq("id",ad.id).eq("status","pending");
+        const {data:deletedAd,error} = await client.from("marketplace_ads").delete().eq("id",ad.id).eq("status","pending").select("id").maybeSingle();
         if (error) throw error;
+        if (!deletedAd) throw new Error("این آگهی دیگر در وضعیت قابل حذف نیست؛ فهرست را تازه‌سازی کن.");
         await loadAds(true);
       } catch (error) {
         console.error(error);
@@ -281,10 +282,11 @@
         delete updatePayload.owner_id;
         delete updatePayload.city;
         delete updatePayload.status;
-        saveQuery = client.from("marketplace_ads").update(updatePayload).eq("id",editingAdId).eq("status","pending");
+        saveQuery = client.from("marketplace_ads").update(updatePayload).eq("id",editingAdId).eq("status","pending").select("id").maybeSingle();
       } else saveQuery = client.from("marketplace_ads").insert(payload);
-      const {error} = await saveQuery;
+      const {data:savedAd,error} = await saveQuery;
       if (error) throw error;
+      if (wasEditing && !savedAd) throw new Error("این آگهی دیگر در وضعیت قابل ویرایش نیست؛ فهرست را تازه‌سازی کن.");
       editingAdId = null;
       $id("spAdForm").reset();
       $id("spAdFormStatus").textContent = wasEditing ? "تغییرات آگهی ذخیره شد." : "آگهی ثبت شد و برای بررسی مدیریت ارسال شد. پس از تأیید در بازار بشرویه نمایش داده می‌شود.";
