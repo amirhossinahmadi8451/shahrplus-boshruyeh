@@ -300,8 +300,12 @@
       const whatsapp = digits($id("spAdWhatsapp").value).replace(/[\s()-]/g,"");
       if (!/^\+?[0-9]{10,15}$/.test(phone)) throw new Error("شماره تماس را با ۱۰ تا ۱۵ رقم وارد کن.");
       if (whatsapp && !/^\+?[0-9]{10,15}$/.test(whatsapp)) throw new Error("شماره واتساپ معتبر نیست.");
+      const {data:ownedStore,error:storeError} = await client.from("stores")
+        .select("id").eq("owner_id",auth.user.id).eq("status","approved").maybeSingle();
+      if (storeError) throw storeError;
       const payload = {
         owner_id:auth.user.id,
+        store_id:ownedStore ? ownedStore.id : null,
         title:$id("spAdTitle").value.trim(),
         description:$id("spAdDescription").value.trim(),
         category:$id("spAdCategoryInput").value,
