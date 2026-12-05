@@ -278,6 +278,9 @@ footer strong{color:#f0d9a7;font-size:17px}
 .home-business-count{margin:0;font-size:11px;color:#7b887f}
 .home-business-list{grid-template-columns:repeat(3,minmax(0,1fr))}
 .home-business-card{border-color:#e8e1cf;background:#fff}
+.home-product-card{background:linear-gradient(160deg,#fffefa,#f6f4ec);border-color:#e7dfc9}
+.home-product-price{display:block;color:#8b6e35;font-size:14px;margin-top:8px}
+.home-product-card .store-contact-actions a{background:#174d3a;color:#fff;border-color:#174d3a}
 .store-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .business-kind{font-size:11px;color:#765f31;background:#f5f0e2;border:1px solid #ebe2c9;border-radius:999px;padding:4px 10px}
 .store-category{font-size:12px!important;color:#78877f}
@@ -485,14 +488,14 @@ footer strong{color:#f0d9a7;font-size:17px}
 
   <section class="marketplace-spotlight" id="homeBusinesses">
     <div class="marketplace-heading">
-      <div><span class="marketplace-kicker">MADE IN BOSHRUYEH</span><h2>ویترین کسب‌وکارهای خانگی و آنلاین</h2><p>محصولات و خدماتی که شاید هنوز مغازه‌ای نداشته باشند، اما ارزش دیده‌شدن دارند.</p></div>
+      <div><span class="marketplace-kicker">MADE IN BOSHRUYEH</span><h2>بازار محصولات و خدمات بشرویه</h2><p>از محصول خانگی تا خدمات تخصصی؛ چیزی را که لازم داری جست‌وجو کن و مستقیم به ارائه‌دهنده‌اش برس.</p></div>
       <button class="btn" type="button" id="introduceBusinessButton">کسب‌وکار خودت را معرفی کن</button>
     </div>
     <div class="home-business-tools">
-      <label class="home-business-search-label" for="homeBusinessSearch">دنبال چه محصول یا خدمتی هستی؟</label>
-      <input class="search home-business-search" id="homeBusinessSearch" type="search" placeholder="مثلاً کیک خانگی، خیاطی، صنایع‌دستی...">
-      <div class="home-business-filters" id="homeBusinessFilters" aria-label="دسته‌بندی کسب‌وکارهای خانگی"></div>
-      <p class="home-business-count" id="homeBusinessCount" aria-live="polite">در حال دریافت کسب‌وکارها...</p>
+      <label class="home-business-search-label" for="homeBusinessSearch">چی لازم داری؟</label>
+      <input class="search home-business-search" id="homeBusinessSearch" type="search" placeholder="مثلاً کیک تولد، تعمیر کولر، خیاطی، اجاره خانه...">
+      <div class="home-business-filters" id="homeBusinessFilters" aria-label="دسته‌بندی محصولات و خدمات"></div>
+      <p class="home-business-count" id="homeBusinessCount" aria-live="polite">در حال دریافت محصولات و کسب‌وکارها...</p>
     </div>
     <div class="stores home-business-list" id="homeBusinessList"><div class="empty">در حال آماده‌سازی ویترین محلی...</div></div>
   </section>
@@ -688,6 +691,7 @@ const categories = [
 ];
 
 let allStores = [];
+let allProducts = [];
 let allDiscounts = [];
 let adminStores = [];
 let adminDiscounts = [];
@@ -784,26 +788,48 @@ function renderStores() {
   const search = $("search").value.trim().toLowerCase();
   const matches = store => {
     const categoryMatch = activeCategory === "همه" || store.category === activeCategory;
-    const searchMatch = !search ||
-      [store.name, store.category, store.description].some(value => String(value || "").toLowerCase().includes(search));
+    const searchMatch = !search || [store.name, store.category, store.description].some(value => String(value || "").toLowerCase().includes(search));
     return categoryMatch && searchMatch;
   };
   const normalizeHomeText = value => String(value || "").toLocaleLowerCase("fa-IR")
     .replace(/[يى]/g,"ی").replace(/ك/g,"ک").replace(/[\u064B-\u065F\u0670]/g,"")
     .replace(/[\u200c\u200f\u200e]/g," ").replace(/\s+/g," ").trim();
   const homeQuery = normalizeHomeText($("homeBusinessSearch")?.value || "");
+  const stopWords = new Set(["میخوام","می‌خوام","میخواهم","می‌خواهم","میخواد","می‌خواد","برای","از","با","در","به","یک","یه","لطفا","لطفاً","امروز","فردا","پسفردا","جمعه","شنبه","یکشنبه","دوشنبه","سهشنبه","سه‌شنبه","چهارشنبه","پنجشنبه","قیمت","سفارش","خرید","فروش","لازم","دارم"]);
+  const synonyms = {
+    "کیک":["کیک","شیرینی","قنادی"],"تولد":["تولد","کیک","تزئین","بادکنک"],
+    "تعمیرکار":["تعمیر","تعمیرکار","خدمات فنی","سرویس"],"تعمیر":["تعمیر","تعمیرکار","سرویس"],
+    "کولر":["کولر","سرمایش","آبی","موتور کولر"],"آبگرمکن":["آبگرمکن","تأسیسات","تاسیسات"],
+    "خیاط":["خیاطی","خیاط","دوخت"],"لباس":["پوشاک","لباس","خیاطی"],
+    "مو":["آرایش","پیرایش","زیبایی"],"آرایشگر":["آرایش","پیرایش","زیبایی"],
+    "غذا":["غذا","آشپزی","خانگی","رستوران"],"ناهار":["غذا","رستوران","آشپزی"],
+    "خانه":["املاک","اجاره","مسکن"],"اجاره":["اجاره","املاک","مسکن"],
+    "موبایل":["موبایل","گوشی","تلفن"],"گوشی":["موبایل","گوشی","تلفن"],
+    "ماشین":["خودرو","مکانیکی","تعمیرگاه"],"خودرو":["خودرو","مکانیکی","تعمیرگاه"]
+  };
+  const queryTerms = homeQuery.split(" ").filter(term=>term && !stopWords.has(term));
+  const searchGroups = queryTerms.map(term=>synonyms[term] || [term]);
+  const matchesSearch = text => {
+    const searchable = normalizeHomeText(text);
+    return !searchGroups.length || searchGroups.every(group=>group.some(term=>searchable.includes(normalizeHomeText(term))));
+  };
   const allHomeBusinesses = allStores.filter(store => ["home","online"].includes(store.business_type || "physical"));
-  const homeCategoryNames = [...new Set(allHomeBusinesses.map(store => store.category).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"fa"));
+  const homeCategoryNames = [...new Set([...allStores.map(store=>store.category),...allProducts.map(product=>product.category)].filter(Boolean))]
+    .sort((a,b)=>a.localeCompare(b,"fa"));
   const homeCategories = ["همه",...homeCategoryNames];
   $("homeBusinessFilters").innerHTML = homeCategories.map(name =>
     '<button type="button" class="home-business-filter '+(activeHomeBusinessCategory===name?"active":"")+'" data-home-category="'+safe(name)+'">'+safe(name)+'</button>'
   ).join("");
-  const homeBusinesses = allHomeBusinesses.filter(store => {
+  const businessPool = homeQuery ? allStores : allHomeBusinesses;
+  const homeBusinesses = businessPool.filter(store => {
     const categoryMatch = activeHomeBusinessCategory === "همه" || store.category === activeHomeBusinessCategory;
-    const searchText = normalizeHomeText([store.name,store.category,store.description].join(" "));
-    const searchMatch = !homeQuery || homeQuery.split(" ").filter(Boolean).every(term=>searchText.includes(term));
-    return categoryMatch && searchMatch;
+    return categoryMatch && matchesSearch([store.name,store.category,store.description,store.city].join(" "));
   });
+  const matchedProducts = allProducts.filter(product => {
+    const store = allStores.find(item=>item.id===product.store_id);
+    const categoryMatch = activeHomeBusinessCategory === "همه" || product.category === activeHomeBusinessCategory || (store && store.category === activeHomeBusinessCategory);
+    return categoryMatch && matchesSearch([product.name,product.description,product.category,store && store.name,store && store.category].join(" "));
+  }).slice(0,36);
   const physicalStores = allStores.filter(store => !["home","online"].includes(store.business_type || "physical")).filter(matches);
 
   function card(store, homeMode) {
@@ -818,39 +844,42 @@ function renderStores() {
     let instagramLink = "";
     try {
       const rawInstagram = String(store.instagram_url || "");
-      const parsed = new URL(rawInstagram.startsWith("@")
-        ? "https://instagram.com/" + rawInstagram.slice(1)
-        : rawInstagram.startsWith("http") ? rawInstagram : "https://instagram.com/" + rawInstagram);
+      const parsed = new URL(rawInstagram.startsWith("@") ? "https://instagram.com/" + rawInstagram.slice(1) : rawInstagram.startsWith("http") ? rawInstagram : "https://instagram.com/" + rawInstagram);
       if (["instagram.com","www.instagram.com"].includes(parsed.hostname)) instagramLink = parsed.href;
     } catch (_) {}
-    return `
-      <article class="store ${homeMode ? "home-business-card" : ""}">
-        <div class="store-card-top"><span class="business-kind">${homeMode ? (store.business_type === "online" ? "کسب‌وکار آنلاین" : "تولیدکننده خانگی") : "فروشگاه حضوری"}</span>
-        <span class="discount">${best ? safe(best.discount_percent) + "٪ تخفیف" : "پیشنهاد محلی"}</span></div>
-        <h3>${safe(store.name)}</h3>
-        <p class="store-category">${safe(store.category)}</p>
-        <p>${safe(store.description || "برای آشنایی بیشتر و سفارش، با این کسب‌وکار در ارتباط باش.")}</p>
-        <div class="store-contact-actions">
-          ${phoneLink ? `<a href="${safe(phoneLink)}">تماس مستقیم</a>` : ""}
-          ${whatsappLink ? `<a href="${safe(whatsappLink)}" target="_blank" rel="noopener noreferrer">سفارش در واتساپ</a>` : ""}
-          ${instagramLink ? `<a href="${safe(instagramLink)}" target="_blank" rel="noopener noreferrer">صفحه اینستاگرام</a>` : ""}
-          <button type="button" data-store-id="${safe(store.id)}">مشاهده ویترین</button>
-        </div>
-      </article>
-    `;
+    return '<article class="store '+(homeMode ? "home-business-card" : "")+'">'+
+      '<div class="store-card-top"><span class="business-kind">'+(homeMode ? (store.business_type === "online" ? "کسب‌وکار آنلاین" : "تولیدکننده خانگی") : "فروشگاه حضوری")+'</span>'+
+      '<span class="discount">'+(best ? safe(best.discount_percent)+"٪ تخفیف" : "پیشنهاد محلی")+'</span></div>'+
+      '<h3>'+safe(store.name)+'</h3><p class="store-category">'+safe(store.category)+'</p>'+
+      '<p>'+safe(store.description || "برای آشنایی بیشتر و سفارش، با این کسب‌وکار در ارتباط باش.")+'</p>'+
+      '<div class="store-contact-actions">'+
+      (phoneLink ? '<a href="'+safe(phoneLink)+'">تماس مستقیم</a>' : '')+
+      (whatsappLink ? '<a href="'+safe(whatsappLink)+'" target="_blank" rel="noopener noreferrer">سفارش در واتساپ</a>' : '')+
+      (instagramLink ? '<a href="'+safe(instagramLink)+'" target="_blank" rel="noopener noreferrer">صفحه اینستاگرام</a>' : '')+
+      '<button type="button" data-store-id="'+safe(store.id)+'">مشاهده ویترین</button></div></article>';
   }
-
-  $("homeBusinessCount").textContent = homeBusinesses.length
-    ? homeBusinesses.length.toLocaleString("fa-IR")+" کسب‌وکار خانگی و آنلاین در این ویترین"
-    : allHomeBusinesses.length
-      ? "موردی با این جست‌وجو پیدا نشد؛ عبارت یا دسته‌بندی را تغییر بده."
-      : "به‌زودی اولین تولیدکننده‌ها و کسب‌وکارهای آنلاین بشرویه اینجا معرفی می‌شوند.";
-  $("homeBusinessList").innerHTML = homeBusinesses.length
-    ? homeBusinesses.map(store => card(store, true)).join("")
-    : '<div class="empty">'+(allHomeBusinesses.length ? "کسب‌وکاری با این مشخصات پیدا نشد؛ جست‌وجو را پاک کن یا دسته دیگری را ببین." : "هنوز کسب‌وکار خانگی یا آنلاینی منتشر نشده؛ اولین نفر باش و کسب‌وکارت را معرفی کن.")+'</div>';
-  $("storeList").innerHTML = physicalStores.length
-    ? physicalStores.map(store => card(store, false)).join("")
-    : '<div class="empty">برای این دسته‌بندی فروشگاه حضوری‌ای پیدا نشد.</div>';
+  function productCard(product) {
+    const store = allStores.find(item=>item.id===product.store_id);
+    const price = product.price_toman !== null && product.price_toman !== undefined ? Number(product.price_toman).toLocaleString("fa-IR")+" تومان" : product.price_label || "قیمت توافقی";
+    return '<article class="store home-business-card home-product-card">'+
+      '<div class="store-card-top"><span class="business-kind">محصول یا خدمت</span><span class="discount">'+safe(product.category || "محلی")+'</span></div>'+
+      '<h3>'+safe(product.name)+'</h3><p class="store-category">'+safe(store ? store.name : "کسب‌وکار بشرویه")+'</p>'+
+      '<p>'+safe(product.description || "برای دریافت جزئیات و سفارش، صفحه محصول را ببین.")+'</p>'+
+      '<strong class="home-product-price">'+safe(price)+'</strong>'+
+      '<div class="store-contact-actions"><a href="/mahsool/'+encodeURIComponent(product.id)+'">جزئیات و سفارش</a>'+
+      (store ? '<button type="button" data-store-id="'+safe(store.id)+'">ویترین فروشنده</button>' : '')+
+      '</div></article>';
+  }
+  const productMarkup = matchedProducts.map(productCard).join("");
+  const businessMarkup = homeBusinesses.map(store => card(store,["home","online"].includes(store.business_type || "physical"))).join("");
+  const totalMatches = matchedProducts.length + homeBusinesses.length;
+  $("homeBusinessCount").textContent = totalMatches
+    ? totalMatches.toLocaleString("fa-IR")+" نتیجه مرتبط · "+matchedProducts.length.toLocaleString("fa-IR")+" محصول و خدمت · "+homeBusinesses.length.toLocaleString("fa-IR")+" کسب‌وکار"
+    : homeQuery ? "نتیجه‌ای پیدا نشد؛ عبارت کوتاه‌تر یا دسته‌بندی دیگری را امتحان کن." : "هنوز محصول یا کسب‌وکار تأییدشده‌ای برای نمایش وجود ندارد.";
+  $("homeBusinessList").innerHTML = totalMatches
+    ? productMarkup + businessMarkup
+    : '<div class="empty">'+(homeQuery ? "موردی با این مشخصات پیدا نشد؛ جست‌وجو را پاک کن یا دسته دیگری را ببین." : "هنوز محصول یا کسب‌وکار تأییدشده‌ای منتشر نشده؛ اولین نفر باش و کسب‌وکارت را معرفی کن.")+'</div>';
+  $("storeList").innerHTML = physicalStores.length ? physicalStores.map(store => card(store,false)).join("") : '<div class="empty">برای این دسته‌بندی فروشگاه حضوری‌ای پیدا نشد.</div>';
 }
 
 function showStore(id, updateHash = true) {
@@ -1087,11 +1116,14 @@ async function loadPublicData() {
   showMessage("dataStatus","در حال دریافت اطلاعات فروشگاه‌ها...");
 
   try {
-    const [storesResult, discountsResult] = await Promise.all([
+    const [storesResult, discountsResult, productsResult] = await Promise.all([
       client.from("public_stores")
         .select("id,name,category,city,address,description,business_type,instagram_url,whatsapp_phone,phone"),
       client.from("public_discounts")
-        .select("id,store_id,title,description,discount_percent,minimum_purchase,valid_from,valid_until")
+        .select("id,store_id,title,description,discount_percent,minimum_purchase,valid_from,valid_until"),
+      client.from("store_products")
+        .select("id,store_id,name,description,category,price_toman,price_label,created_at")
+        .eq("status","approved").eq("is_active",true).order("created_at",{ascending:false}).limit(120)
     ]);
 
     if (storesResult.error) throw storesResult.error;
@@ -1099,6 +1131,8 @@ async function loadPublicData() {
 
     allStores = storesResult.data || [];
     allDiscounts = discountsResult.data || [];
+    allProducts = productsResult.error ? [] : (productsResult.data || []);
+    if (productsResult.error) console.warn("Product catalog search is temporarily unavailable:",productsResult.error);
     updateDailyHubMeta();
 
     renderStores();
