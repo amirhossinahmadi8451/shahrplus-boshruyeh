@@ -237,7 +237,7 @@ footer strong{color:#f0d9a7;font-size:17px}
 .founder-invite{position:relative;overflow:hidden;margin:34px 0 42px;padding:clamp(22px,4vw,38px);border:1px solid #e3dcc8;border-radius:28px;background:radial-gradient(circle at 95% 5%,#d7b97825,transparent 28%),linear-gradient(125deg,#102f28,#1c5844);color:#fff;box-shadow:0 20px 50px #102f2817}
 .founder-invite .invite-kicker{color:#e5ca91;font-size:11px;letter-spacing:1.5px;font-weight:bold}
 .founder-invite h2{font-size:clamp(22px,3vw,31px);line-height:1.7;margin:8px 0;color:#fff}
-.founder-invite>p{max-width:760px;color:#d9e7de;font-size:14px;margin:0}
+.founder-invite>p{max-width:760px;color:#d9e7de;font-size:14px;margin:0}.founder-invite .invite-footnote{font-size:12px;color:#c8d9cf;margin:10px 0 0}.founder-invite #founderApplyButton{margin-top:22px;border:0;cursor:pointer}
 .invite-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:23px 0}
 .invite-step{padding:15px;border:1px solid #ffffff24;border-radius:17px;background:#ffffff0b}
 .invite-step strong{display:block;color:#f0d9a7;font-size:13px;margin-bottom:5px}
@@ -405,7 +405,8 @@ footer strong{color:#f0d9a7;font-size:17px}
       <div class="invite-step"><strong>۲. بررسی و تأیید</strong><span>تیم شهرپلاس اطلاعات را بررسی می‌کند.</span></div>
       <div class="invite-step"><strong>۳. دیده‌شدن در شهر</strong><span>مردم کسب‌وکارت را پیدا می‌کنند و مستقیم با تو ارتباط می‌گیرند.</span></div>
     </div>
-    <a class="btn" href="#homeBusinesses">ثبت معرفی کسب‌وکار</a>
+    <button class="btn" type="button" id="founderApplyButton">رایگان کسب‌وکارم را معرفی می‌کنم</button>
+    <p class="invite-footnote">ثبت معرفی اولیه رایگان است؛ پس از بررسی، ویترین کسب‌وکارت در شهرپلاس نمایش داده می‌شود.</p>
   </section>
 
   <h2 class="section-title" id="categories">دسته‌بندی کسب‌وکارها</h2>
@@ -1523,7 +1524,7 @@ renderCategories();
 loadPublicData();
 restoreAdminSession();
 </script>
-<script src="./seller.js?v=20261205-referrals3"></script>
+<script src="./seller.js?v=20261205-onboarding2"></script>
 
 <script>
 (function(){
