@@ -100,6 +100,7 @@
   let ads = [];
   let activeKind = "";
   let myAdsMode = false;
+  let editingAdId = null;
 
   function digits(value) {
     return String(value || "").replace(/[۰-۹٠-٩]/g, d => {
@@ -126,7 +127,7 @@
       const wa = digits(ad.whatsapp_phone || ad.contact_phone).replace(/[^0-9]/g, "").replace(/^0/,"98");
       const waHref = wa.length >= 10 ? "https://wa.me/" + wa : "";
       const date = new Date(ad.created_at).toLocaleDateString("fa-IR");
-      return '<article class="sp-ad"><div class="sp-ad-top"><span class="sp-ad-type">' + safe(types[ad.ad_type] || "آگهی") + ' · ' + safe(ad.category) + (myAdsMode ? ' · ' + safe(statuses[ad.status] || ad.status) : '') + '</span><span class="sp-ad-date">' + safe(date) + '</span></div><h3>' + safe(ad.title) + '</h3><p class="sp-ad-desc">' + safe(ad.description) + '</p><div class="sp-ad-meta"><span>' + safe(ad.city) + '</span><strong class="sp-ad-price">' + safe(money(ad.price_toman)) + '</strong></div><div class="sp-ad-contact">' + (phone ? '<a href="' + safe(phone) + '">تماس</a>' : '') + (waHref ? '<a href="' + safe(waHref) + '" target="_blank" rel="noopener noreferrer">واتساپ</a>' : '') + '</div><details class="sp-ad-details" id="sp-ad-' + safe(ad.id) + '"><summary>جزئیات و اشتراک‌گذاری</summary><p class="sp-ad-desc">' + safe(ad.description) + '</p><button class="sp-ad-detail-btn" type="button" data-sp-share="' + safe(ad.id) + '">کپی لینک آگهی</button></details></article>';
+      return '<article class="sp-ad"><div class="sp-ad-top"><span class="sp-ad-type">' + safe(types[ad.ad_type] || "آگهی") + ' · ' + safe(ad.category) + (myAdsMode ? ' · ' + safe(statuses[ad.status] || ad.status) : '') + '</span><span class="sp-ad-date">' + safe(date) + '</span></div><h3>' + safe(ad.title) + '</h3><p class="sp-ad-desc">' + safe(ad.description) + '</p><div class="sp-ad-meta"><span>' + safe(ad.city) + '</span><strong class="sp-ad-price">' + safe(money(ad.price_toman)) + '</strong></div><div class="sp-ad-contact">' + (phone ? '<a href="' + safe(phone) + '">تماس</a>' : '') + (waHref ? '<a href="' + safe(waHref) + '" target="_blank" rel="noopener noreferrer">واتساپ</a>' : '') + '</div><details class="sp-ad-details" id="sp-ad-' + safe(ad.id) + '"><summary>جزئیات و اشتراک‌گذاری</summary><p class="sp-ad-desc">' + safe(ad.description) + '</p><button class="sp-ad-detail-btn" type="button" data-sp-share="' + safe(ad.id) + '">کپی لینک آگهی</button></details>' + (myAdsMode && ad.status === "pending" ? '<div class="sp-ad-contact"><button type="button" data-sp-edit="' + safe(ad.id) + '">ویرایش</button><button type="button" data-sp-delete="' + safe(ad.id) + '">حذف آگهی</button></div>' : '') + '</article>';
     }).join("") : '<div class="sp-market-empty">' + (myAdsMode ? "هنوز آگهی‌ای در حساب شما ثبت نشده است." : "آگهی منطبق پیدا نشد. اولین آگهی این دسته را ثبت کن.") + '</div>';
   }
 
@@ -164,6 +165,42 @@
 
   $id("spAdList").addEventListener("click",async event => {
     if (event.target.closest("#spRetryAds")) loadAds(myAdsMode);
+    const edit = event.target.closest("[data-sp-edit]");
+    if (edit) {
+      const ad = ads.find(item => item.id === edit.dataset.spEdit && item.status === "pending");
+      if (ad && myAdsMode) {
+        editingAdId = ad.id;
+        $id("spAdTitle").value = ad.title;
+        $id("spAdDescription").value = ad.description;
+        $id("spAdCategoryInput").value = ad.category;
+        $id("spAdKind").value = ad.ad_type;
+        $id("spAdPrice").value = ad.price_toman == null ? "" : String(ad.price_toman);
+        $id("spAdPhone").value = ad.contact_phone;
+        $id("spAdWhatsapp").value = ad.whatsapp_phone || "";
+        $id("spAdModalTitle").textContent = "ویرایش آگهی";
+        $id("spAdSubmit").textContent = "ذخیره تغییرات";
+        $id("spAdFormStatus").textContent = "تا پیش از تأیید مدیریت می‌توانی آگهی را ویرایش کنی.";
+        $id("spAdFormStatus").style.background = "#e8f1e9";
+        $id("spAdModal").style.display = "flex";
+      }
+      return;
+    }
+    const del = event.target.closest("[data-sp-delete]");
+    if (del) {
+      const ad = ads.find(item => item.id === del.dataset.spDelete && item.status === "pending");
+      if (!ad || !myAdsMode || !confirm("این آگهی در انتظار بررسی حذف شود؟")) return;
+      del.disabled = true;
+      try {
+        const {error} = await client.from("marketplace_ads").delete().eq("id",ad.id).eq("status","pending");
+        if (error) throw error;
+        await loadAds(true);
+      } catch (error) {
+        console.error(error);
+        alert("حذف آگهی انجام نشد. اتصال را بررسی و دوباره تلاش کن.");
+        del.disabled = false;
+      }
+      return;
+    }
     const share = event.target.closest("[data-sp-share]");
     if (share) {
       const ad = ads.find(item => item.id === share.dataset.spShare);
@@ -179,6 +216,10 @@
   });
 
   async function openAdModal() {
+    editingAdId = null;
+    $id("spAdForm").reset();
+    $id("spAdModalTitle").textContent = "ثبت آگهی در بشرویه";
+    $id("spAdSubmit").textContent = "ارسال برای بررسی";
     try {
       const {data,error} = await client.auth.getUser();
       if (error) throw error;
@@ -191,7 +232,7 @@
       alert("بررسی ورود ناموفق بود. اتصال اینترنت را بررسی و دوباره تلاش کن.");
     }
   }
-  function closeAdModal() { $id("spAdModal").style.display = "none"; }
+  function closeAdModal() { $id("spAdModal").style.display = "none"; editingAdId = null; $id("spAdForm").reset(); $id("spAdModalTitle").textContent = "ثبت آگهی در بشرویه"; $id("spAdSubmit").textContent = "ارسال برای بررسی"; }
 
   $id("spCreateAd").addEventListener("click",openAdModal);
   $id("spMyAds").addEventListener("click",() => loadAds(!myAdsMode));
@@ -233,10 +274,19 @@
         city:"بشرویه",
         status:"pending"
       };
-      const {error} = await client.from("marketplace_ads").insert(payload);
+      let saveQuery;
+      if (editingAdId) {
+        const updatePayload = {...payload};
+        delete updatePayload.owner_id;
+        delete updatePayload.city;
+        delete updatePayload.status;
+        saveQuery = client.from("marketplace_ads").update(updatePayload).eq("id",editingAdId).eq("status","pending");
+      } else saveQuery = client.from("marketplace_ads").insert(payload);
+      const {error} = await saveQuery;
       if (error) throw error;
+      editingAdId = null;
       $id("spAdForm").reset();
-      $id("spAdFormStatus").textContent = "آگهی ثبت شد و برای بررسی مدیریت ارسال شد. پس از تأیید در بازار بشرویه نمایش داده می‌شود.";
+      $id("spAdFormStatus").textContent = editingAdId ? "تغییرات ذخیره شد." : "آگهی ثبت شد و برای بررسی مدیریت ارسال شد. پس از تأیید در بازار بشرویه نمایش داده می‌شود.";
       $id("spAdFormStatus").style.background = "#e8f1e9";
       closeAdModal();
       await loadAds(true);
