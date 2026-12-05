@@ -52,8 +52,10 @@
   document.body.appendChild(modal);
   const introduceBusinessButton = $("introduceBusinessButton");
   const founderApplyButton = $("founderApplyButton");
+  const heroJoinBusinessButton = $("heroJoinBusinessButton");
   if (introduceBusinessButton) introduceBusinessButton.addEventListener("click", openModal);
   if (founderApplyButton) founderApplyButton.addEventListener("click", openModal);
+  if (heroJoinBusinessButton) heroJoinBusinessButton.addEventListener("click", openModal);
   $("sellerClose").addEventListener("click", closeModal);
   modal.addEventListener("click", function (event) { if (event.target === modal) closeModal(); });
   document.addEventListener("keydown", function (event) { if (event.key === "Escape" && modal.style.display === "flex") closeModal(); });
