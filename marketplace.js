@@ -283,9 +283,15 @@
     if (!id || !["approved","rejected","archived"].includes(status)) return;
     if (!confirm(status === "approved" ? "این آگهی منتشر شود؟" : status === "rejected" ? "این آگهی رد شود؟" : "این آگهی از انتشار خارج شود؟")) return;
     button.disabled = true;
-    const {error} = await client.from("marketplace_ads").update({status}).eq("id",id);
-    if (error) { alert("ثبت تغییر انجام نشد: " + error.message); button.disabled = false; return; }
-    await renderAdminAds();
+    try {
+      const {error} = await client.from("marketplace_ads").update({status}).eq("id",id);
+      if (error) throw error;
+      await renderAdminAds();
+    } catch (error) {
+      console.error("Marketplace moderation failed:",error);
+      alert("ثبت تغییر انجام نشد. اتصال را بررسی کن و دوباره تلاش کن.\n" + (error.message || "خطای نامشخص"));
+      button.disabled = false;
+    }
   });
 
   loadAds(false);
