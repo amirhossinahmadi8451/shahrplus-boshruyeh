@@ -5,6 +5,7 @@ on:
     paths:
       - "functions/**"
       - "_routes.json"
+      - "seller.js"
       - ".github/workflows/validate-pages-functions.yml"
   pull_request:
     paths:
@@ -25,5 +26,6 @@ jobs:
           node --input-type=module --check < "functions/kasbokar/[id].js"
           node --input-type=module --check < "functions/agahi/[id].js"
           node --input-type=module --check < "functions/sitemap.xml.js"
+          node --check seller.js
       - name: Validate routing JSON
         run: node -e "const fs=require('fs'); const r=JSON.parse(fs.readFileSync('_routes.json','utf8')); if(r.version!==1 || !r.include.includes('/kasbokar/*') || !r.include.includes('/agahi/*') || !r.include.includes('/sitemap.xml')) process.exit(1); console.log('Pages routes OK')"
