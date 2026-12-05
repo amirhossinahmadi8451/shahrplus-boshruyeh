@@ -569,9 +569,8 @@
     panel.appendChild(referralCard);
     sellerText("h3", "دعوت کسب‌وکارهای دیگر به شهرپلاس", referralCard);
     sellerText("p", "این لینک را برای کسب‌وکارهای خانگی، آنلاین و فروشگاه‌های بشرویه بفرستید. اگر درخواست آن‌ها تأیید شود، به‌عنوان معرفی‌شده توسط شما ثبت خواهد شد.", referralCard);
-    const referralUrl = new URL(window.location.pathname, window.location.origin);
+    const referralUrl = new URL("/kasbokar-hanegi", window.location.origin);
     referralUrl.searchParams.set("invite", store.id);
-    referralUrl.hash = "joinShahrplus";
     const referralLink = document.createElement("input");
     referralLink.className = "field";
     referralLink.readOnly = true;
