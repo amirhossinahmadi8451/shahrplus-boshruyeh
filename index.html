@@ -1331,6 +1331,21 @@ async function loadPublicData() {
 
 $("search").addEventListener("input",renderStores);
 $("homeBusinessSearch").addEventListener("input",renderStores);
+$("homeBusinessQuickSearches").addEventListener("click",event=>{
+  const button=event.target.closest("[data-home-query]");
+  if(!button) return;
+  $("homeBusinessSearch").value=button.dataset.homeQuery || "";
+  activeHomeBusinessCategory="همه";
+  activeHomeResultType="all";
+  renderStores();
+});
+$("homeBusinessReset").addEventListener("click",()=>{
+  $("homeBusinessSearch").value="";
+  activeHomeBusinessCategory="همه";
+  activeHomeResultType="all";
+  renderStores();
+  $("homeBusinessSearch").focus();
+});
 $("homeResultTabs").addEventListener("click",event=>{
   const button=event.target.closest("[data-result-type]");
   if(!button) return;
