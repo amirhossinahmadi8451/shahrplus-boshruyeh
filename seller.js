@@ -327,39 +327,13 @@
     }
     showMessage("adminMessage", "در حال ثبت نتیجه بررسی فروشگاه...");
     try {
-      if (status === "approved") {
-        // A seller may have duplicate store rows from earlier test submissions.
-        // Select the newest row instead of maybeSingle(), which fails on duplicates.
-        const storeData = {
-          owner_id: app.user_id, name: app.business_name, category: app.category,
-          city: app.city, address: app.address, phone: app.phone,
-          business_type: app.business_type || "physical", whatsapp_phone: app.whatsapp_phone,
-          instagram_url: app.instagram_url, description: app.description, status: "approved", photo_path: app.photo_path
-        };
-        // One store per owner is enforced by stores_owner_id_unique.
-        // Upsert makes repeated or simultaneous approvals idempotent.
-        const saved = await client.from("stores")
-          .upsert(storeData, { onConflict: "owner_id" });
-        if (saved.error) throw saved.error;
-
-        const role = await client.from("profiles")
-          .update({ role: "seller" })
-          .eq("id", app.user_id);
-        if (role.error) throw role.error;
-      }
-
-      const updated = await client.from("seller_applications")
-        .update({
-          status: status,
-          reviewed_at: new Date().toISOString(),
-          reviewed_by: adminUser.id
-        })
-        .eq("id", id)
-        .eq("status", "pending")
-        .select("id")
-        .maybeSingle();
-      if (updated.error) throw updated.error;
-      if (!updated.data) throw new Error("این درخواست قبلاً بررسی شده یا دیگر در وضعیت انتظار نیست.");
+      // Review, publish the store, and promote the account in one database transaction.
+      // If any step fails, PostgreSQL rolls back the whole operation.
+      const reviewed = await client.rpc("review_seller_application", {
+        p_application_id: id,
+        p_status: status
+      });
+      if (reviewed.error) throw reviewed.error;
 
       if (typeof window.loadAdminData === "function") {
         await window.loadAdminData();
