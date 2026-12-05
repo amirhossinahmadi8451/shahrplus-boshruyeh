@@ -142,7 +142,11 @@
       if (mode === "price-low" || mode === "price-high") {
         const ap = a.price_toman == null ? Number.POSITIVE_INFINITY : Number(a.price_toman);
         const bp = b.price_toman == null ? Number.POSITIVE_INFINITY : Number(b.price_toman);
-        if (ap !== bp) return mode === "price-low" ? ap-bp : bp-ap;
+        if (ap !== bp) {
+          if (!Number.isFinite(ap)) return 1;
+          if (!Number.isFinite(bp)) return -1;
+          return mode === "price-low" ? ap-bp : bp-ap;
+        }
       }
       return new Date(b.created_at)-new Date(a.created_at);
     });
