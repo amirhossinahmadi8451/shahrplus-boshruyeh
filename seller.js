@@ -478,7 +478,7 @@
     const status = sellerText("div", "در حال دریافت اطلاعات فروشگاه...", panel);
     status.className = "data-status";
     const storeResult = await client.from("stores")
-      .select("id,name,category,address,status")
+      .select("id,name,category,address,phone,description,instagram_url,whatsapp_phone,status")
       .eq("owner_id", currentMemberUser.id)
       .eq("status", "approved")
       .maybeSingle();
@@ -489,6 +489,82 @@
     }
     const store = storeResult.data;
     status.textContent = "صندوق فعال: " + store.name + " | " + store.category;
+
+    // Seller-owned public storefront profile editor. RLS keeps status and ownership immutable.
+    const profileCard = document.createElement("section");
+    profileCard.className = "notice";
+    panel.appendChild(profileCard);
+    sellerText("h3", "مدیریت ویترین کسب‌وکار", profileCard);
+    sellerText("p", "اطلاعات زیر در صفحه عمومی ویترین شما نمایش داده می‌شود. تغییرات پس از ذخیره در ویترین اعمال می‌شوند.", profileCard);
+
+    function profileField(labelText, value, placeholder, multiline, maxLength) {
+      const label = sellerText("label", labelText, profileCard);
+      label.style.cssText = "display:block;font-size:13px;font-weight:700;margin:12px 0 5px";
+      const field = document.createElement(multiline ? "textarea" : "input");
+      field.className = "field";
+      field.value = value || "";
+      field.placeholder = placeholder || "";
+      field.maxLength = maxLength || 300;
+      if (multiline) field.rows = 3;
+      profileCard.appendChild(field);
+      return field;
+    }
+    const profileName = profileField("نام کسب‌وکار",store.name,"نامی که مشتری می‌شناسد",false,100);
+    const profileCategory = profileField("دسته‌بندی",store.category,"مثلاً محصولات خانگی، پوشاک، خدمات",false,80);
+    const profileDescription = profileField("معرفی کوتاه",store.description,"چه محصول یا خدمتی ارائه می‌کنید؟",true,700);
+    const profileAddress = profileField("نشانی (اختیاری)",store.address,"نشانی یا محدوده فعالیت",false,240);
+    const profilePhone = profileField("شماره تماس",store.phone,"مثلاً 0912...",false,20);
+    profilePhone.inputMode = "tel";
+    const profileWhatsapp = profileField("شماره واتساپ (اختیاری)",store.whatsapp_phone,"در صورت تفاوت با شماره تماس",false,20);
+    profileWhatsapp.inputMode = "tel";
+    const profileInstagram = profileField("آدرس یا نام کاربری اینستاگرام (اختیاری)",store.instagram_url,"مثلاً yourpage یا https://instagram.com/yourpage",false,240);
+    const profileSave = sellerText("button","ذخیره تغییرات ویترین",profileCard);
+    profileSave.className = "btn";
+    profileSave.type = "button";
+    const profileMessage = sellerText("div","",profileCard);
+    profileMessage.className = "data-status";
+    profileSave.addEventListener("click",async function(){
+      const name=profileName.value.trim();
+      const category=profileCategory.value.trim();
+      const phone=profilePhone.value.trim().replace(/[۰-۹]/g,d=> "۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[\\s()-]/g,"");
+      const whatsapp=profileWhatsapp.value.trim().replace(/[۰-۹]/g,d=> "۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[\\s()-]/g,"");
+      const instagramRaw=profileInstagram.value.trim();
+      let instagram=null;
+      if(instagramRaw){
+        if(instagramRaw.startsWith("@")) instagram="https://instagram.com/"+instagramRaw.slice(1);
+        else if(/^https?:\\/\\//i.test(instagramRaw)) instagram=instagramRaw;
+        else instagram="https://instagram.com/"+instagramRaw.replace(/^\\//,"");
+        try{
+          const parsed=new URL(instagram);
+          if(!["instagram.com","www.instagram.com"].includes(parsed.hostname)) throw new Error("invalid instagram");
+          instagram=parsed.href;
+        }catch(_){profileMessage.textContent="لطفاً لینک یا نام کاربری معتبر اینستاگرام وارد کنید.";return;}
+      }
+      if(!name || !category){profileMessage.textContent="نام کسب‌وکار و دسته‌بندی را وارد کنید.";return;}
+      if(phone && !/^\\+?[0-9]{10,15}$/.test(phone)){profileMessage.textContent="شماره تماس باید ۱۰ تا ۱۵ رقم باشد.";return;}
+      if(whatsapp && !/^\\+?[0-9]{10,15}$/.test(whatsapp)){profileMessage.textContent="شماره واتساپ باید ۱۰ تا ۱۵ رقم باشد.";return;}
+      profileSave.disabled=true;
+      profileMessage.textContent="در حال ذخیره اطلاعات...";
+      try{
+        const result=await client.from("stores").update({
+          name,category,description:profileDescription.value.trim()||null,
+          address:profileAddress.value.trim()||null,phone:phone||null,
+          whatsapp_phone:whatsapp||null,instagram_url:instagram
+        }).eq("id",store.id).eq("owner_id",currentMemberUser.id).eq("status","approved").select("id").maybeSingle();
+        if(result.error) throw result.error;
+        if(!result.data) throw new Error("no_store_updated");
+        store.name=name;store.category=category;store.description=profileDescription.value.trim();
+        store.address=profileAddress.value.trim();store.phone=phone;store.whatsapp_phone=whatsapp;store.instagram_url=instagram;
+        status.textContent="صندوق فعال: "+store.name+" | "+store.category;
+        profileMessage.textContent="✓ اطلاعات ویترین با موفقیت ذخیره شد.";
+        if(typeof window.loadPublicData==="function") await window.loadPublicData();
+      }catch(error){
+        console.error("Store profile update failed:",error);
+        profileMessage.textContent=String(error && error.message || "").includes("no_store_updated")
+          ?"هیچ تغییری ذخیره نشد؛ ممکن است دسترسی فروشگاه تغییر کرده باشد."
+          :"ذخیره اطلاعات انجام نشد. اتصال اینترنت و دسترسی حساب را بررسی کنید.";
+      }finally{profileSave.disabled=false;}
+    });
 
     // Seller discount request form: submissions remain pending until admin approval.
     const discountCard = document.createElement("div");
