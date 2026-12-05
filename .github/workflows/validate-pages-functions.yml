@@ -11,6 +11,7 @@ on:
     paths:
       - "functions/**"
       - "_routes.json"
+      - "seller.js"
       - ".github/workflows/validate-pages-functions.yml"
 
 jobs:
