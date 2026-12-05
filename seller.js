@@ -313,7 +313,7 @@
       await originalLoadAdminData();
       try {
         const result = await client.from("seller_applications")
-          .select("id,user_id,business_name,business_type,category,city,address,phone,whatsapp_phone,instagram_url,description,photo_path,status,created_at")
+          .select("id,user_id,business_name,business_type,category,city,address,phone,whatsapp_phone,instagram_url,description,photo_path,status,created_at,referred_by_store_id")
           .order("created_at", { ascending: false });
         if (result.error) throw result.error;
         applications = result.data || [];
@@ -345,13 +345,27 @@
         });
       }
     }
+    const referrerIds = Array.from(new Set(pending.map(function (item) { return item.referred_by_store_id; }).filter(Boolean)));
+    const referrerNames = new Map();
+    if (referrerIds.length) {
+      const referrers = await client.from("stores").select("id,name").in("id", referrerIds);
+      if (referrers.error) {
+        console.warn("Could not load referral business names:", referrers.error);
+      } else {
+        (referrers.data || []).forEach(function (item) { referrerNames.set(item.id, item.name); });
+      }
+    }
     host.innerHTML = pending.map(function (app) {
       const photoUrl = app.photo_path ? photoUrls.get(app.photo_path) || "" : "";
+      const referrerName = app.referred_by_store_id
+        ? referrerNames.get(app.referred_by_store_id) || "کسب‌وکار معرف (نام در دسترس نیست)"
+        : "بدون معرف";
       return '<div class="admin-item">' +
         (photoUrl ? '<img src="' + safe(photoUrl) + '" alt="عکس فروشگاه" style="width:100%;max-height:190px;object-fit:cover;border-radius:12px">' : '') +
         '<h3>' + safe(app.business_name) + '</h3>' +
         '<p>شناسه صاحب حساب: <small>' + safe(app.user_id) + '</small></p>' +
         '<p>دسته‌بندی: ' + safe(app.category) + ' | شهر: ' + safe(app.city) + '</p>' +
+        '<p>معرف: ' + safe(referrerName) + '</p>' +
         '<p>نوع فعالیت: ' + safe(({home:"کسب‌وکار خانگی",online:"آنلاین",physical:"حضوری"})[app.business_type] || "حضوری") + '</p>' +
         '<p>نشانی/محدوده: ' + safe(app.address || "ثبت نشده") + '</p>' +
         '<p>تلفن: ' + safe(app.phone || "ثبت نشده") + '</p>' +
