@@ -3,7 +3,8 @@
   "include": [
     "/kasbokar/*",
     "/agahi/*",
-    "/sitemap.xml"
+    "/sitemap.xml",
+    "/kasbokar-hanegi"
   ],
   "exclude": []
 }
