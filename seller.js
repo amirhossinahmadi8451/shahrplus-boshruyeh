@@ -107,7 +107,8 @@
     if (authMode === "signup") {
       const normalizedPhone = normalizePhone(phone);
       const normalizedWhatsapp = normalizePhone(whatsappPhone);
-      if (!businessName || !category) return message("نام کسب‌وکار و دسته‌بندی را وارد کنید.", true);
+      if (businessName.length < 2 || !category) return message("نام کسب‌وکار باید حداقل ۲ نویسه باشد و دسته‌بندی را انتخاب کنید.", true);
+      if (address && (address.length < 5 || address.length > 500)) return message("نشانی یا محدوده فعالیت باید بین ۵ تا ۵۰۰ نویسه باشد؛ در صورت نداشتن نشانی، این بخش را خالی بگذارید.", true);
       if (!normalizedPhone && !normalizedWhatsapp) return message("برای ارتباط مشتری، شماره تماس یا واتساپ را وارد کنید.", true);
       if ((normalizedPhone && !/^\\+?[0-9]{10,15}$/.test(normalizedPhone)) || (normalizedWhatsapp && !/^\\+?[0-9]{10,15}$/.test(normalizedWhatsapp))) return message("شماره تماس و واتساپ باید با ۱۰ تا ۱۵ رقم معتبر وارد شوند.", true);
       if (instagramUrl && !/^(@?[a-zA-Z0-9._]{1,30}|https?:\\/\\/(www\\.)?instagram\\.com\\/[a-zA-Z0-9._]+\\/?$)/i.test(instagramUrl)) return message("آدرس اینستاگرام معتبر نیست؛ نام کاربری یا لینک صفحه را وارد کنید.", true);
