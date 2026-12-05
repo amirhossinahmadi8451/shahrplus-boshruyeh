@@ -26,6 +26,9 @@
   .sp-ad-contact{display:flex;gap:7px;margin-top:10px}
   .sp-ad-contact a{flex:1;text-align:center;text-decoration:none;border-radius:99px;padding:9px 8px;font-size:11px;font-weight:bold;background:#edf4ed;color:#28563e}
   .sp-ad-contact a:first-child{background:#173d30;color:#fff}
+  .sp-ad-contact button{flex:1;border:0;border-radius:99px;padding:9px 8px;font:inherit;font-size:11px;font-weight:800;background:#edf4ed;color:#28563e;cursor:pointer}
+  .sp-ad-contact button[data-sp-delete]{background:#fff0ed;color:#9a493e}
+  .sp-ad-contact button:disabled{opacity:.55;cursor:wait}
   .sp-market-note{font-size:11px!important;line-height:1.8;margin-top:13px!important}
   .sp-market-empty{grid-column:1/-1;text-align:center;border:1px dashed #d9ded5;border-radius:17px;padding:26px;color:#78847b;font-size:13px}
   .sp-ad-form{display:grid;gap:9px;margin-top:14px}
