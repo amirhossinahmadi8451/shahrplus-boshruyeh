@@ -692,6 +692,7 @@ const categories = [
 
 let allStores = [];
 let allProducts = [];
+let allAds = [];
 let allDiscounts = [];
 let adminStores = [];
 let adminDiscounts = [];
@@ -830,6 +831,10 @@ function renderStores() {
     const categoryMatch = activeHomeBusinessCategory === "همه" || product.category === activeHomeBusinessCategory || (store && store.category === activeHomeBusinessCategory);
     return categoryMatch && matchesSearch([product.name,product.description,product.category,store && store.name,store && store.category].join(" "));
   }).slice(0,36);
+  const matchedAds = homeQuery ? allAds.filter(ad => {
+    const categoryMatch = activeHomeBusinessCategory === "همه" || ad.category === activeHomeBusinessCategory;
+    return categoryMatch && matchesSearch([ad.title,ad.description,ad.category,ad.city,ad.ad_type].join(" "));
+  }).slice(0,24) : [];
   const physicalStores = allStores.filter(store => !["home","online"].includes(store.business_type || "physical")).filter(matches);
 
   function card(store, homeMode) {
@@ -870,14 +875,19 @@ function renderStores() {
       (store ? '<button type="button" data-store-id="'+safe(store.id)+'">ویترین فروشنده</button>' : '')+
       '</div></article>';
   }
+  const adMarkup = matchedAds.map(ad => {
+    const typeLabel = {"sell":"برای فروش","service":"خدمات","wanted":"درخواست خرید","rent":"اجاره"}[ad.ad_type] || "آگهی";
+    const price = ad.price_toman !== null && ad.price_toman !== undefined ? Number(ad.price_toman).toLocaleString("fa-IR")+" تومان" : "توافقی";
+    return '<article class="store home-business-card home-product-card home-classified-card"><div class="store-card-top"><span class="business-kind">نیازمندی بشرویه · '+safe(typeLabel)+'</span><span class="discount">'+safe(ad.category || "آگهی محلی")+'</span></div><h3>'+safe(ad.title)+'</h3><p class="store-category">'+safe(ad.city || "بشرویه")+"</p><p>"+safe(ad.description || "برای مشاهده جزئیات آگهی وارد صفحه آن شوید.")+'</p><strong class="home-product-price">'+safe(price)+'</strong><div class="store-contact-actions"><a href="/agahi/'+encodeURIComponent(ad.id)+'">مشاهده آگهی</a></div></article>';
+  }).join("");
   const productMarkup = matchedProducts.map(productCard).join("");
   const businessMarkup = homeBusinesses.map(store => card(store,["home","online"].includes(store.business_type || "physical"))).join("");
-  const totalMatches = matchedProducts.length + homeBusinesses.length;
+  const totalMatches = matchedProducts.length + homeBusinesses.length + matchedAds.length;
   $("homeBusinessCount").textContent = totalMatches
-    ? totalMatches.toLocaleString("fa-IR")+" نتیجه مرتبط · "+matchedProducts.length.toLocaleString("fa-IR")+" محصول و خدمت · "+homeBusinesses.length.toLocaleString("fa-IR")+" کسب‌وکار"
+    ? totalMatches.toLocaleString("fa-IR")+" نتیجه مرتبط · "+matchedProducts.length.toLocaleString("fa-IR")+" محصول و خدمت · "+homeBusinesses.length.toLocaleString("fa-IR")+" کسب‌وکار · "+matchedAds.length.toLocaleString("fa-IR")+" آگهی"
     : homeQuery ? "نتیجه‌ای پیدا نشد؛ عبارت کوتاه‌تر یا دسته‌بندی دیگری را امتحان کن." : "هنوز محصول یا کسب‌وکار تأییدشده‌ای برای نمایش وجود ندارد.";
   $("homeBusinessList").innerHTML = totalMatches
-    ? productMarkup + businessMarkup
+    ? productMarkup + businessMarkup + adMarkup
     : '<div class="empty">'+(homeQuery ? "موردی با این مشخصات پیدا نشد؛ جست‌وجو را پاک کن یا دسته دیگری را ببین." : "هنوز محصول یا کسب‌وکار تأییدشده‌ای منتشر نشده؛ اولین نفر باش و کسب‌وکارت را معرفی کن.")+'</div>';
   $("storeList").innerHTML = physicalStores.length ? physicalStores.map(store => card(store,false)).join("") : '<div class="empty">برای این دسته‌بندی فروشگاه حضوری‌ای پیدا نشد.</div>';
 }
@@ -1116,14 +1126,17 @@ async function loadPublicData() {
   showMessage("dataStatus","در حال دریافت اطلاعات فروشگاه‌ها...");
 
   try {
-    const [storesResult, discountsResult, productsResult] = await Promise.all([
+    const [storesResult, discountsResult, productsResult, adsResult] = await Promise.all([
       client.from("public_stores")
         .select("id,name,category,city,address,description,business_type,instagram_url,whatsapp_phone,phone"),
       client.from("public_discounts")
         .select("id,store_id,title,description,discount_percent,minimum_purchase,valid_from,valid_until"),
       client.from("store_products")
         .select("id,store_id,name,description,category,price_toman,price_label,created_at")
-        .eq("status","approved").eq("is_active",true).order("created_at",{ascending:false}).limit(120)
+        .eq("status","approved").eq("is_active",true).order("created_at",{ascending:false}).limit(120),
+      client.from("marketplace_ads")
+        .select("id,title,description,category,ad_type,price_toman,city,created_at,expires_at")
+        .eq("status","approved").gt("expires_at",new Date().toISOString()).order("created_at",{ascending:false}).limit(80)
     ]);
 
     if (storesResult.error) throw storesResult.error;
@@ -1132,7 +1145,9 @@ async function loadPublicData() {
     allStores = storesResult.data || [];
     allDiscounts = discountsResult.data || [];
     allProducts = productsResult.error ? [] : (productsResult.data || []);
+    allAds = adsResult.error ? [] : (adsResult.data || []);
     if (productsResult.error) console.warn("Product catalog search is temporarily unavailable:",productsResult.error);
+    if (adsResult.error) console.warn("Classified search is temporarily unavailable:",adsResult.error);
     updateDailyHubMeta();
 
     renderStores();
