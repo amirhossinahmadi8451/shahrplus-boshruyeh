@@ -274,7 +274,7 @@
     };
   }
 
-  function renderApplications() {
+  async function renderApplications() {
     const host = $("adminContent");
     if (!host) return;
     const pending = applications.filter(function (item) { return item.status === "pending"; });
@@ -282,8 +282,21 @@
       host.innerHTML = '<div class="empty">درخواست همکاری فروشگاه جدیدی وجود ندارد.</div>';
       return;
     }
+    host.innerHTML = '<div class="muted">در حال آماده‌سازی تصاویر درخواست‌ها...</div>';
+    const paths = Array.from(new Set(pending.map(function (item) { return item.photo_path; }).filter(Boolean)));
+    const photoUrls = new Map();
+    if (paths.length) {
+      const signed = await client.storage.from("store-photos").createSignedUrls(paths, 600);
+      if (signed.error) {
+        console.warn("Could not create private seller-photo URLs:", signed.error);
+      } else {
+        (signed.data || []).forEach(function (item) {
+          if (item.path && item.signedUrl) photoUrls.set(item.path, item.signedUrl);
+        });
+      }
+    }
     host.innerHTML = pending.map(function (app) {
-      const photoUrl = app.photo_path ? client.storage.from("store-photos").getPublicUrl(app.photo_path).data.publicUrl : "";
+      const photoUrl = app.photo_path ? photoUrls.get(app.photo_path) || "" : "";
       return '<div class="admin-item">' +
         (photoUrl ? '<img src="' + safe(photoUrl) + '" alt="عکس فروشگاه" style="width:100%;max-height:190px;object-fit:cover;border-radius:12px">' : '') +
         '<h3>' + safe(app.business_name) + '</h3>' +
@@ -355,18 +368,20 @@
     }
   }
 
-  // Attach approved store photos to the public store cards.
+  // Approved store photos use expiring signed URLs from the private bucket.
+  const storePhotoUrls = new Map();
   const baseRenderStores = window.renderStores;
   if (typeof baseRenderStores === "function") {
     window.renderStores = function () {
       baseRenderStores();
       (typeof allStores !== "undefined" ? allStores : []).forEach(function (store) {
         if (!store.photo_path) return;
+        const url = storePhotoUrls.get(store.photo_path);
+        if (!url) return;
         const button = Array.from(document.querySelectorAll("#storeList [data-store-id], #homeBusinessList [data-store-id]"))
           .find(function (item) { return item.dataset.storeId === String(store.id); });
         const card = button && button.closest(".store");
         if (!card || card.querySelector(".store-photo")) return;
-        const url = client.storage.from("store-photos").getPublicUrl(store.photo_path).data.publicUrl;
         const image = document.createElement("img");
         image.className = "store-photo";
         image.src = url;
@@ -385,7 +400,17 @@
       try {
         const photos = await client.from("public_store_photos").select("id,photo_path");
         if (photos.error) throw photos.error;
-        const byId = new Map((photos.data || []).map(function (item) { return [String(item.id), item.photo_path]; }));
+        const photoRows = photos.data || [];
+        const byId = new Map(photoRows.map(function (item) { return [String(item.id), item.photo_path]; }));
+        const paths = Array.from(new Set(photoRows.map(function (item) { return item.photo_path; }).filter(Boolean)));
+        storePhotoUrls.clear();
+        if (paths.length) {
+          const signed = await client.storage.from("store-photos").createSignedUrls(paths, 3600);
+          if (signed.error) throw signed.error;
+          (signed.data || []).forEach(function (item) {
+            if (item.path && item.signedUrl) storePhotoUrls.set(item.path, item.signedUrl);
+          });
+        }
         if (typeof allStores !== "undefined") {
           allStores.forEach(function (store) { store.photo_path = byId.get(String(store.id)) || null; });
           window.renderStores();
