@@ -140,7 +140,7 @@
     const {data,error} = await query;
     if (error) {
       console.error(error);
-      $id("spAdList").innerHTML = '<div class="sp-market-empty">دریافت آگهی‌ها فعلاً ممکن نیست. کمی بعد دوباره تلاش کن.</div>';
+      $id("spAdList").innerHTML = '<div class="sp-market-empty"><p>دریافت آگهی‌ها فعلاً ممکن نیست. اتصال اینترنت را بررسی کن.</p><button class="member-btn" id="spRetryAds" type="button">تلاش دوباره</button></div>';
       return;
     }
     ads = data || [];
@@ -148,6 +148,10 @@
     $id("spMyAds").textContent = own ? "بازگشت به همه آگهی‌ها" : "آگهی‌های من";
     renderAds();
   }
+
+  $id("spAdList").addEventListener("click",event => {
+    if (event.target.closest("#spRetryAds")) loadAds(myAdsMode);
+  });
 
   async function openAdModal() {
     try {
