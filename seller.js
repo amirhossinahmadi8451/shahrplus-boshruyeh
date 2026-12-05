@@ -1363,6 +1363,8 @@
     try {
       if (localStorage.getItem("shahrplus_storefront_shared_" + store.id) === "1") markLaunchStep(shareStep, true);
     } catch (_) {}
+    let publishedCount = 0;
+    let listingStatusKnown = false;
     try {
       const listingCount = await client.from("store_products")
         .select("id", {count:"exact",head:true})
@@ -1370,7 +1372,8 @@
         .eq("status", "approved")
         .eq("is_active", true);
       if (listingCount.error) throw listingCount.error;
-      const publishedCount = Number(listingCount.count || 0);
+      publishedCount = Number(listingCount.count || 0);
+      listingStatusKnown = true;
       markLaunchStep(productStep, publishedCount > 0);
       launchProgress.textContent = publishedCount > 0
         ? "عالی! " + publishedCount.toLocaleString("fa-IR") + " محصول یا خدمت تأییدشده در ویترین شما منتشر شده است."
@@ -1380,6 +1383,67 @@
       launchProgress.textContent = "برای شروع، اطلاعات ویترین را کامل کنید و اولین محصول یا خدمت را ثبت کنید.";
     }
     if (profileComplete) launchProgress.textContent += " اطلاعات پایه ویترین هم کامل است.";
+
+    // A lightweight growth coach based only on fields and counts already available to this seller.
+    const growthCard = document.createElement("section");
+    growthCard.className = "notice";
+    growthCard.style.cssText = "margin-top:14px;border:1px solid #dce6f2;background:linear-gradient(145deg,#f5f8ff,#fff)";
+    panel.appendChild(growthCard);
+    sellerText("h3", "دستیار رشد کسب‌وکار شما", growthCard);
+    sellerText("p", "چند پیشنهاد عملی بر اساس وضعیت فعلی ویترین شما؛ این پیشنهادها فقط از اطلاعات همین فروشگاه استفاده می‌کنند.", growthCard);
+    const growthItems = document.createElement("div");
+    growthItems.style.cssText = "display:grid;gap:9px";
+    growthCard.appendChild(growthItems);
+    function growthTip(title, detail, actionLabel, action) {
+      const item = document.createElement("div");
+      item.style.cssText = "padding:11px;background:#fff;border:1px solid #e5eaf2;border-radius:12px";
+      sellerText("strong", title, item).style.cssText = "display:block;font-size:13px";
+      sellerText("small", detail, item).style.cssText = "display:block;color:#687789;font-size:12px;line-height:1.8;margin:4px 0 8px";
+      const button = sellerText("button", actionLabel, item);
+      button.type = "button";
+      button.className = "member-btn";
+      button.style.cssText = "font-size:12px;padding:7px 11px";
+      button.addEventListener("click", action);
+      growthItems.appendChild(item);
+    }
+    if (!profileDescription.value.trim()) {
+      growthTip("معرفی کوتاه بنویسید", "در دو جمله بگویید چه محصول یا خدمتی ارائه می‌کنید و مشتری چرا باید شما را انتخاب کند.", "نوشتن معرفی", function () {
+        profileCard.scrollIntoView({behavior:"smooth",block:"start"});
+        profileDescription.focus();
+      });
+    } else if (profileDescription.value.trim().length < 80) {
+      growthTip("معرفی ویترین را کامل‌تر کنید", "توضیح دقیق‌تر درباره محصولات، محدوده خدمات و مزیت شما می‌تواند به تصمیم مشتری کمک کند.", "بهبود توضیحات", function () {
+        profileCard.scrollIntoView({behavior:"smooth",block:"start"});
+        profileDescription.focus();
+      });
+    }
+    if (!profilePhone.value.trim() && !profileWhatsapp.value.trim()) {
+      growthTip("راه تماس اضافه کنید", "وقتی راه ارتباطی روشن باشد، مشتری راحت‌تر برای سفارش یا پرسیدن قیمت اقدام می‌کند.", "افزودن راه تماس", function () {
+        profileCard.scrollIntoView({behavior:"smooth",block:"start"});
+        profilePhone.focus();
+      });
+    }
+    if (listingStatusKnown && publishedCount === 0) {
+      growthTip("اولین محصول یا خدمت را منتشر کنید", "یک مورد پرفروش یا نمونه‌کار واقعی را با عکس روشن، عنوان دقیق و قیمت یا شرایط سفارش ثبت کنید.", "ثبت محصول یا خدمت", function () {
+        productCard.scrollIntoView({behavior:"smooth",block:"start"});
+        productName.focus();
+      });
+    } else if (listingStatusKnown && publishedCount > 0 && publishedCount < 4) {
+      growthTip("ویترین را متنوع‌تر کنید", "چند محصول یا خدمت اصلی دیگر اضافه کنید تا مشتری پیش از تماس انتخاب بیشتری داشته باشد.", "افزودن مورد جدید", function () {
+        productCard.scrollIntoView({behavior:"smooth",block:"start"});
+        productName.focus();
+      });
+    }
+    let growthShared = false;
+    try { growthShared = localStorage.getItem("shahrplus_storefront_shared_" + store.id) === "1"; } catch (_) {}
+    if (!growthShared) {
+      growthTip("ویترین را به مشتری‌های احتمالی معرفی کنید", "لینک ویترین را برای چند مشتری قبلی یا در وضعیت و استوری خود بفرستید.", "اشتراک‌گذاری ویترین", function () {
+        shareStorefront.click();
+      });
+    }
+    if (!growthItems.children.length) {
+      sellerText("p", "عالی است! اطلاعات پایه و ویترین شما وضعیت خوبی دارد. حالا محصولات را به‌روز نگه دارید و لینک ویترین را در کانال‌های ارتباطی خود منتشر کنید.", growthCard);
+    }
 
     // Seller discount request form: submissions remain pending until admin approval.
     const discountCard = document.createElement("div");
