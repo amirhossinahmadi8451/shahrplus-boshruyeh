@@ -110,6 +110,19 @@
   let activeKind = "";
   let myAdsMode = false;
   let editingAdId = null;
+  let pendingAfterLogin = null;
+
+  // Preserve the citizen's intended action across the sign-in modal.
+  // Clear the intent before scheduling it so repeated auth events cannot replay it.
+  client.auth.onAuthStateChange((event, session) => {
+    if (event !== "SIGNED_IN" || !session?.user || !pendingAfterLogin) return;
+    const action = pendingAfterLogin;
+    pendingAfterLogin = null;
+    window.setTimeout(() => {
+      if (action === "myAds") loadAds(true);
+      if (action === "createAd") openAdModal();
+    }, 0);
+  });
 
   function digits(value) {
     return String(value || "").replace(/[۰-۹٠-٩]/g, d => {
@@ -173,7 +186,7 @@
     let query = client.from("marketplace_ads").select("id,title,description,category,ad_type,price_toman,city,contact_phone,whatsapp_phone,status,created_at,expires_at").order("created_at",{ascending:false});
     if (own) {
       const {data,error} = await client.auth.getUser();
-      if (error || !data.user) { openMemberAuth(); $id("spAdList").innerHTML = '<div class="sp-market-empty">برای دیدن آگهی‌های خودت وارد حساب شو.</div>'; return; }
+      if (error || !data.user) { pendingAfterLogin = "myAds"; openMemberAuth(); $id("spAdList").innerHTML = '<div class="sp-market-empty">بعد از ورود، آگهی‌های خودت به‌صورت خودکار نمایش داده می‌شوند.</div>'; return; }
       query = query.eq("owner_id",data.user.id);
     } else {
       query = query.eq("status","approved").gt("expires_at",new Date().toISOString());
@@ -256,7 +269,7 @@
     try {
       const {data,error} = await client.auth.getUser();
       if (error) throw error;
-      if (!data.user) { openMemberAuth(); return; }
+      if (!data.user) { pendingAfterLogin = "createAd"; openMemberAuth(); return; }
       $id("spAdModal").style.display = "flex";
       $id("spAdFormStatus").textContent = "آگهی پس از تأیید مدیریت نمایش داده می‌شود.";
       $id("spAdFormStatus").style.background = "#e8f1e9";
