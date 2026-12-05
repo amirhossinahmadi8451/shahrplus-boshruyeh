@@ -646,8 +646,13 @@
     referralCard.className = "notice";
     panel.appendChild(referralCard);
     sellerText("h3", "دعوت کسب‌وکارهای دیگر به شهرپلاس", referralCard);
-    sellerText("p", "این لینک را برای کسب‌وکارهای خانگی، آنلاین و فروشگاه‌های بشرویه بفرستید. اگر درخواست آن‌ها تأیید شود، به‌عنوان معرفی‌شده توسط شما ثبت خواهد شد.", referralCard);
-    const referralUrl = new URL("/kasbokar-hanegi", window.location.origin);
+    sellerText("p", "این لینک اختصاصی را برای کسب‌وکارهای خانگی و آنلاین بشرویه بفرستید. لینک مستقیماً صفحه ثبت‌نام شهرپلاس را باز می‌کند و اگر درخواست کسب‌وکار معرفی‌شده تأیید شود، در آمار معرفی‌های شما ثبت خواهد شد.", referralCard);
+    // Keep invite links inside the deployed app path, including GitHub Pages subfolders.
+    const referralUrl = new URL(window.location.pathname || "/", window.location.origin);
+    referralUrl.search = window.location.search;
+    referralUrl.searchParams.delete("invite");
+    referralUrl.searchParams.delete("type");
+    referralUrl.hash = "";
     referralUrl.searchParams.set("invite", store.id);
     const referralTypeLabel = sellerText("label", "نوع کسب‌وکار مخاطب", referralCard);
     referralTypeLabel.style.display = "block";
@@ -689,7 +694,7 @@
           referralLink.select();
           if (!document.execCommand("copy")) throw new Error("copy_unavailable");
         }
-        referralMessage.textContent = "لینک اختصاصی شما کپی شد؛ آن را برای کسب‌وکارهای دیگر بفرستید.";
+        referralMessage.textContent = "لینک دعوت اختصاصی کپی شد؛ می‌توانید آن را برای چند کسب‌وکار بفرستید.";
       } catch (error) {
         referralLink.focus();
         referralLink.select();
