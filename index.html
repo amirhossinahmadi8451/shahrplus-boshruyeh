@@ -683,7 +683,7 @@ function renderStores() {
           ${phoneLink ? `<a href="${safe(phoneLink)}">تماس مستقیم</a>` : ""}
           ${whatsappLink ? `<a href="${safe(whatsappLink)}" target="_blank" rel="noopener noreferrer">سفارش در واتساپ</a>` : ""}
           ${instagramLink ? `<a href="${safe(instagramLink)}" target="_blank" rel="noopener noreferrer">صفحه اینستاگرام</a>` : ""}
-          <button type="button" data-store-id="${safe(store.id)}">جزئیات بیشتر</button>
+          <button type="button" data-store-id="${safe(store.id)}">مشاهده ویترین</button>
         </div>
       </article>
     `;
@@ -697,22 +697,119 @@ function renderStores() {
     : '<div class="empty">برای این دسته‌بندی فروشگاه حضوری‌ای پیدا نشد.</div>';
 }
 
-function showStore(id) {
+function showStore(id, updateHash = true) {
   const store = allStores.find(s => s.id === id);
   if (!store) return;
-
-
   const discounts = getActiveDiscounts(id);
-  const details = [
-    "نام فروشگاه: " + store.name,
-    "دسته‌بندی: " + (store.category || "ثبت نشده"),
-    "نشانی: " + (store.address || "ثبت نشده"),
-    "توضیحات: " + (store.description || "ثبت نشده"),
-    "",
-    "پیشنهادهای تخفیف:",
-    ...discounts.map(d => d.title + " - " + d.discount_percent + " درصد تخفیف")
-  ].join("\n");
-  alert(details);
+  const old = document.getElementById("businessProfileOverlay");
+  if (old) old.remove();
+
+  const overlay = document.createElement("div");
+  overlay.id = "businessProfileOverlay";
+  overlay.style.cssText = "position:fixed;inset:0;z-index:1000;background:#071b16cc;display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto";
+  const panel = document.createElement("section");
+  panel.setAttribute("role","dialog");
+  panel.setAttribute("aria-modal","true");
+  panel.setAttribute("aria-label","صفحه اختصاصی کسب‌وکار");
+  panel.style.cssText = "width:100%;max-width:620px;max-height:92vh;overflow:auto;background:#fffefa;border:1px solid #e5dfcf;border-radius:25px;padding:clamp(20px,4vw,32px);box-shadow:0 25px 80px #0005;color:#19352c";
+  overlay.appendChild(panel);
+
+  const top = document.createElement("div");
+  top.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:12px";
+  const brand = document.createElement("span");
+  brand.textContent = "ویترین شهرپلاس";
+  brand.style.cssText = "font-size:12px;color:#987b42;font-weight:bold";
+  const close = document.createElement("button");
+  close.type = "button"; close.textContent = "بستن";
+  close.style.cssText = "border:0;border-radius:99px;padding:9px 15px;background:#edf0e9;color:#234b39;cursor:pointer";
+  close.addEventListener("click", () => {
+    overlay.remove();
+    if (location.hash.startsWith("#business-")) history.replaceState(null,"",location.pathname+location.search);
+  });
+  top.append(brand,close); panel.appendChild(top);
+
+  const title = document.createElement("h1");
+  title.textContent = store.name;
+  title.style.cssText = "font-size:clamp(25px,5vw,34px);line-height:1.6;margin:20px 0 3px;color:#10382d";
+  panel.appendChild(title);
+  const category = document.createElement("div");
+  category.textContent = (store.category || "کسب‌وکار محلی") + " · " + (store.business_type === "home" ? "تولیدکننده خانگی" : store.business_type === "online" ? "کسب‌وکار آنلاین" : "فروشگاه محلی");
+  category.style.cssText = "color:#987b42;font-size:13px;font-weight:bold";
+  panel.appendChild(category);
+  const description = document.createElement("p");
+  description.textContent = store.description || "برای دریافت اطلاعات و ثبت سفارش، از راه‌های ارتباطی زیر با این کسب‌وکار در تماس باشید.";
+  description.style.cssText = "font-size:15px;line-height:2.1;margin:18px 0;color:#52645a";
+  panel.appendChild(description);
+
+  if (store.address) {
+    const address = document.createElement("p");
+    address.textContent = "نشانی: " + store.address;
+    address.style.cssText = "font-size:13px;color:#66756d";
+    panel.appendChild(address);
+  }
+  const actions = document.createElement("div");
+  actions.style.cssText = "display:flex;flex-wrap:wrap;gap:9px;margin:18px 0";
+  function addAction(label, href, primary) {
+    if (!href) return;
+    const a = document.createElement("a");
+    a.textContent = label; a.href = href;
+    a.style.cssText = "display:inline-flex;text-decoration:none;align-items:center;justify-content:center;border-radius:99px;padding:11px 16px;background:"+(primary?"#174d3a":"#edf2eb")+";color:"+(primary?"#fff":"#234b39")+";font-size:13px;font-weight:bold";
+    if (href.startsWith("http")) { a.target="_blank"; a.rel="noopener noreferrer"; }
+    actions.appendChild(a);
+  }
+  const toEnglishDigits = value => String(value || "").replace(/[۰-۹]/g, digit => "۰۱۲۳۴۵۶۷۸۹".indexOf(digit)).replace(/[٠-٩]/g,digit=>"٠١٢٣٤٥٦٧٨٩".indexOf(digit));
+  const phone = toEnglishDigits(store.phone).replace(/[^0-9+]/g,"");
+  const wa = toEnglishDigits(store.whatsapp_phone).replace(/[^0-9]/g,"");
+  const waIntl = wa.startsWith("0") ? "98"+wa.slice(1) : wa;
+  addAction("تماس مستقیم",phone.length>=8?"tel:"+phone:"",true);
+  addAction("سفارش در واتساپ",waIntl.length>=10?"https://wa.me/"+waIntl:"",true);
+  let instagram = "";
+  try {
+    const raw = String(store.instagram_url || "");
+    const parsed = new URL(raw.startsWith("@") ? "https://instagram.com/"+raw.slice(1) : raw.startsWith("http") ? raw : "https://instagram.com/"+raw);
+    if (["instagram.com","www.instagram.com"].includes(parsed.hostname)) instagram=parsed.href;
+  } catch (_) {}
+  addAction("صفحه اینستاگرام",instagram,false);
+  const share = document.createElement("button");
+  share.type="button"; share.textContent="اشتراک‌گذاری ویترین";
+  share.style.cssText="border:1px solid #d9e1d8;border-radius:99px;padding:11px 16px;background:#fff;color:#234b39;font-weight:bold;cursor:pointer";
+  share.addEventListener("click",async()=>{
+    const url=location.origin+location.pathname+location.search+"#business-"+store.id;
+    try {
+      if (navigator.share) await navigator.share({title:store.name+" | شهرپلاس",text:"ویترین "+store.name+" در شهرپلاس بشرویه",url});
+      else if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(url); share.textContent="لینک کپی شد"; }
+      else { window.prompt("لینک ویترین را کپی کنید:",url); }
+    } catch(error) { if(error && error.name!=="AbortError") window.prompt("لینک ویترین:",url); }
+  });
+  actions.appendChild(share);
+  panel.appendChild(actions);
+
+  const discountTitle=document.createElement("h2");
+  discountTitle.textContent="تخفیف‌ها و پیشنهادها";
+  discountTitle.style.cssText="font-size:18px;border-top:1px solid #e8e5dc;padding-top:18px;margin-top:20px";
+  panel.appendChild(discountTitle);
+  if(discounts.length){
+    discounts.forEach(item=>{
+      const row=document.createElement("div");
+      row.style.cssText="padding:13px 15px;margin:9px 0;border-radius:14px;background:#edf4eb;border:1px solid #dce9da";
+      const strong=document.createElement("strong");
+      strong.textContent=item.title+" · "+Number(item.discount_percent).toLocaleString("fa-IR")+"٪ تخفیف";
+      row.appendChild(strong);
+      if(item.description){const p=document.createElement("p");p.textContent=item.description;p.style.cssText="margin:5px 0 0;font-size:12px;color:#63736a";row.appendChild(p);}
+      panel.appendChild(row);
+    });
+  } else {
+    const none=document.createElement("p");none.textContent="فعلاً پیشنهاد تخفیف فعالی ثبت نشده است.";none.style.cssText="font-size:13px;color:#7a877f";panel.appendChild(none);
+  }
+  overlay.addEventListener("click",event=>{if(event.target===overlay)close.click();});
+  document.body.appendChild(overlay);
+  if(updateHash && location.hash!=="#business-"+store.id) history.replaceState(null,"",location.pathname+location.search+"#business-"+store.id);
+  close.focus();
+}
+
+function openBusinessFromHash() {
+  const match = location.hash.match(/^#business-([0-9a-f-]{36})$/i);
+  if (match) showStore(match[1], false);
 }
 
 async function loadPublicData() {
@@ -733,6 +830,7 @@ async function loadPublicData() {
     allDiscounts = discountsResult.data || [];
 
     renderStores();
+    openBusinessFromHash();
 
     showMessage(
       "dataStatus",
@@ -763,6 +861,8 @@ $("filters").addEventListener("click", event => {
   const target = event.target.closest("[data-category]");
   if (target) selectCategory(target.dataset.category);
 });
+
+window.addEventListener("hashchange", openBusinessFromHash);
 
 $("storeList").addEventListener("click", event => {
   const target = event.target.closest("[data-store-id]");
