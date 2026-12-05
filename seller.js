@@ -72,7 +72,21 @@
 
   function referralStoreId() {
     const value = new URLSearchParams(window.location.search).get("invite") || "";
-    return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value) ? value : null;
+    const valid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    try {
+      if (value) {
+        if (valid.test(value)) {
+          localStorage.setItem("shahrplus_referral_store", value);
+          return value;
+        }
+        localStorage.removeItem("shahrplus_referral_store");
+        return null;
+      }
+      const saved = localStorage.getItem("shahrplus_referral_store") || "";
+      return valid.test(saved) ? saved : null;
+    } catch (_) {
+      return valid.test(value) ? value : null;
+    }
   }
 
   function openModal() {
@@ -239,6 +253,7 @@
         status: "pending"
       });
       if (insert.error) throw insert.error;
+      try { localStorage.removeItem("shahrplus_referral_store"); } catch (_) {}
       message(photoUploadWarning
         ? "درخواست همکاری با موفقیت ثبت شد؛ فقط بارگذاری عکس انجام نشد. عکس را بعداً می‌توان اضافه کرد."
         : "درخواست همکاری با موفقیت ثبت شد. پس از بررسی مدیریت، نتیجه اعلام می‌شود.");
