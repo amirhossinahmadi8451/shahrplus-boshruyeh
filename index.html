@@ -290,6 +290,14 @@ footer strong{color:#f0d9a7;font-size:17px}
 .home-result-section-title:after{content:"";height:1px;flex:1;background:#e5e4d8}
 .home-result-section-title small{font-size:11px;color:#8a9189;font-weight:500}
 .home-business-list{grid-template-columns:repeat(3,minmax(0,1fr))}
+.daily-business-picks{grid-column:1/-1;margin:4px 0 12px;padding:17px;border:1px solid #e8dfc9;border-radius:20px;background:linear-gradient(145deg,#fffdf7,#f5f4ec)}
+.daily-picks-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:13px}
+.daily-picks-heading>div>span{font-size:9px;font-weight:800;letter-spacing:1.5px;color:#a1844d}
+.daily-picks-heading h3{margin:3px 0;color:#1b4435;font-size:17px}
+.daily-picks-heading p{margin:0;color:#758078;font-size:11px}
+.daily-picks-count{flex:0 0 auto;padding:6px 9px;border-radius:99px;background:#e9efe5;color:#365b43;font-size:10px;font-weight:700}
+.daily-picks-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.daily-picks-grid .store{margin:0;min-width:0}
 .home-business-card{border-color:#e8e1cf;background:#fff}
 .home-product-card{background:linear-gradient(160deg,#fffefa,#f6f4ec);border-color:#e7dfc9}
 .home-product-price{display:block;color:#8b6e35;font-size:14px;margin-top:8px}
@@ -302,7 +310,7 @@ footer strong{color:#f0d9a7;font-size:17px}
 .store-contact-actions a,.store-contact-actions button{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;border:1px solid #dfe7df;border-radius:999px;background:#f7f8f3;color:#234b39;padding:8px 12px;font-size:11px;font-weight:bold;cursor:pointer}
 .store-contact-actions a:first-child{background:#e8f3e9;border-color:#d6e8d8}
 .store-contact-actions button{background:var(--sp-forest);color:#fff;border-color:var(--sp-forest)}
-@media(max-width:720px){.marketplace-heading{align-items:flex-start;flex-direction:column}.marketplace-heading .btn{width:100%}.home-business-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:720px){.marketplace-heading{align-items:flex-start;flex-direction:column}.marketplace-heading .btn{width:100%}.home-business-list{grid-template-columns:repeat(2,minmax(0,1fr))}.daily-business-picks{padding:13px}.daily-picks-grid{grid-template-columns:1fr}}
 @media(max-width:390px){.home-business-list{grid-template-columns:1fr}}
 
 
@@ -945,7 +953,19 @@ function renderStores() {
     return '<article class="store home-business-card home-product-card home-classified-card"><div class="store-card-top"><span class="business-kind">نیازمندی بشرویه · '+safe(typeLabel)+'</span><span class="discount">'+safe(ad.category || "آگهی محلی")+'</span></div><h3>'+safe(ad.title)+'</h3><p class="store-category">'+safe(ad.city || "بشرویه")+"</p><p>"+safe(ad.description || "برای مشاهده جزئیات آگهی وارد صفحه آن شوید.")+'</p><strong class="home-product-price">'+safe(price)+'</strong><div class="store-contact-actions"><a href="#agahi-'+safe(ad.id)+'">مشاهده همین آگهی</a></div></article>';
   }).join("");
   const productMarkup = matchedProducts.map(productCard).join("");
-  const businessMarkup = homeBusinesses.map(store => card(store,["home","online"].includes(store.business_type || "physical"))).join("");
+  // Rotate two approved local storefronts each day; stable ordering gives every store a turn.
+  const showDailyPicks = !homeQuery && activeHomeBusinessCategory === "همه" && activeHomeResultType === "all";
+  const dailyPool = showDailyPicks ? allStores.slice().sort((a,b)=>String(a.id).localeCompare(String(b.id))) : [];
+  const dayNumber = Math.floor(new Date().setHours(0,0,0,0) / 86400000);
+  const dailyPicks = dailyPool.length
+    ? [0,1].map(offset=>dailyPool[(dayNumber*2+offset)%dailyPool.length]).filter(Boolean)
+    : [];
+  const dailyPickIds = new Set(dailyPicks.map(store=>store.id));
+  const dailyPicksMarkup = dailyPicks.length
+    ? '<section class="daily-business-picks" aria-label="پیشنهادهای روز بشرویه"><div class="daily-picks-heading"><div><span>DISCOVER BOSHROUYEH</span><h3>پیشنهادهای روز بشرویه</h3><p>هر روز نوبت دیده‌شدن کسب‌وکارهای تأییدشده شهر تغییر می‌کند.</p></div><span class="daily-picks-count">'+dailyPicks.length.toLocaleString("fa-IR")+' ویترین</span></div><div class="daily-picks-grid">'+dailyPicks.map(store=>card(store,["home","online"].includes(store.business_type || "physical"))).join("")+'</div></section>'
+    : "";
+  const regularBusinesses = homeBusinesses.filter(store=>!dailyPickIds.has(store.id));
+  const businessMarkup = regularBusinesses.map(store => card(store,["home","online"].includes(store.business_type || "physical"))).join("");
   const resultCounts = {all:matchedProducts.length+homeBusinesses.length+matchedAds.length,products:matchedProducts.length,businesses:homeBusinesses.length,ads:matchedAds.length};
   const resultTabs = [{id:"all",label:"همه"},{id:"products",label:"محصولات و خدمات"},{id:"businesses",label:"کسب‌وکارها"},{id:"ads",label:"نیازمندی‌ها"}];
   $("homeResultTabs").innerHTML = resultTabs.map(tab=>'<button type="button" class="home-result-tab '+(activeHomeResultType===tab.id?"active":"")+'" data-result-type="'+tab.id+'" aria-pressed="'+(activeHomeResultType===tab.id)+'">'+tab.label+' <span>'+resultCounts[tab.id].toLocaleString("fa-IR")+'</span></button>').join("");
@@ -956,7 +976,7 @@ function renderStores() {
   $("homeBusinessCount").textContent = resultCounts.all
     ? (homeQuery ? resultCounts.all.toLocaleString("fa-IR")+" نتیجه مرتبط پیدا شد؛ برای محدودکردن نمایش، نوع موردنظر را انتخاب کن." : resultCounts.all.toLocaleString("fa-IR")+" مورد برای مرور؛ تازه‌ترین نیازمندی‌ها هم در همین صفحه نمایش داده می‌شوند.")
     : homeQuery ? "نتیجه‌ای پیدا نشد؛ عبارت کوتاه‌تر یا دسته‌بندی دیگری را امتحان کن." : "هنوز محصول یا کسب‌وکار تأییدشده‌ای برای نمایش وجود ندارد.";
-  const groupedMarkup = (visibleProducts && matchedProducts.length ? '<h3 class="home-result-section-title">محصولات و خدمات <small>'+matchedProducts.length.toLocaleString("fa-IR")+'</small></h3>'+productMarkup : "") + (visibleBusinesses && homeBusinesses.length ? '<h3 class="home-result-section-title">کسب‌وکارهای محلی <small>'+homeBusinesses.length.toLocaleString("fa-IR")+'</small></h3>'+businessMarkup : "") + (visibleAds && matchedAds.length ? '<h3 class="home-result-section-title">نیازمندی‌های بشرویه <small>'+matchedAds.length.toLocaleString("fa-IR")+'</small></h3>'+adMarkup : "");
+  const groupedMarkup = dailyPicksMarkup + (visibleProducts && matchedProducts.length ? '<h3 class="home-result-section-title">محصولات و خدمات <small>'+matchedProducts.length.toLocaleString("fa-IR")+'</small></h3>'+productMarkup : "") + (visibleBusinesses && regularBusinesses.length ? '<h3 class="home-result-section-title">کسب‌وکارهای محلی <small>'+homeBusinesses.length.toLocaleString("fa-IR")+'</small></h3>'+businessMarkup : "") + (visibleAds && matchedAds.length ? '<h3 class="home-result-section-title">نیازمندی‌های بشرویه <small>'+matchedAds.length.toLocaleString("fa-IR")+'</small></h3>'+adMarkup : "");
   $("homeBusinessList").innerHTML = totalMatches
     ? groupedMarkup
     : '<div class="empty">'+(resultCounts.all ? "در این گروه هنوز نتیجه‌ای نیست؛ گروه دیگری را انتخاب کن." : homeQuery ? "موردی با این مشخصات پیدا نشد؛ جست‌وجو را پاک کن یا دسته دیگری را ببین." : "هنوز محصول یا کسب‌وکار تأییدشده‌ای منتشر نشده؛ اولین نفر باش و کسب‌وکارت را معرفی کن.")+'</div>';
