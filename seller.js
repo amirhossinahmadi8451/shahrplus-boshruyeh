@@ -53,6 +53,11 @@
   $("sellerModeToggle").addEventListener("click", toggleMode);
   $("sellerApplicationSubmit").addEventListener("click", submitApplication);
 
+  // Referral URLs open the short business-registration flow immediately.
+  if (referralStoreId()) {
+    openModal();
+  }
+
   function message(text, error) {
     if (typeof showMessage === "function") showMessage("sellerApplicationMessage", text, !!error);
     else $("sellerApplicationMessage").textContent = text;
@@ -65,10 +70,17 @@
   }
   function normalizePhone(value) { return normalizeDigits(value).replace(/[\s()-]/g, ""); }
 
+  function referralStoreId() {
+    const value = new URLSearchParams(window.location.search).get("invite") || "";
+    return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value) ? value : null;
+  }
+
   function openModal() {
     authMode = "signup";
     updateMode();
-    $("sellerApplicationMessage").textContent = "";
+    $("sellerApplicationMessage").textContent = referralStoreId()
+      ? "از طریق دعوت یک کسب‌وکار محلی وارد شده‌اید؛ درخواست شما پس از تأیید به نام معرف ثبت می‌شود."
+      : "";
     modal.style.display = "flex";
   }
   function closeModal() { modal.style.display = "none"; }
@@ -223,6 +235,7 @@
         instagram_url: instagramUrl ? (instagramUrl.startsWith("@") ? "https://instagram.com/" + instagramUrl.slice(1) : instagramUrl.startsWith("http") ? instagramUrl : "https://instagram.com/" + instagramUrl) : null,
         description,
         photo_path: photoPath,
+        referred_by_store_id: referralStoreId(),
         status: "pending"
       });
       if (insert.error) throw insert.error;
@@ -511,6 +524,79 @@
     }
     const store = storeResult.data;
     status.textContent = "صندوق فعال: " + store.name + " | " + store.category;
+
+    // Give each approved business a shareable invite link; referrals are counted only after approval.
+    const referralCard = document.createElement("section");
+    referralCard.className = "notice";
+    panel.appendChild(referralCard);
+    sellerText("h3", "دعوت کسب‌وکارهای دیگر به شهرپلاس", referralCard);
+    sellerText("p", "این لینک را برای کسب‌وکارهای خانگی، آنلاین و فروشگاه‌های بشرویه بفرستید. اگر درخواست آن‌ها تأیید شود، به‌عنوان معرفی‌شده توسط شما ثبت خواهد شد.", referralCard);
+    const referralUrl = new URL(window.location.pathname, window.location.origin);
+    referralUrl.searchParams.set("invite", store.id);
+    referralUrl.hash = "joinShahrplus";
+    const referralLink = document.createElement("input");
+    referralLink.className = "field";
+    referralLink.readOnly = true;
+    referralLink.value = referralUrl.href;
+    referralLink.setAttribute("aria-label", "لینک اختصاصی دعوت شهرپلاس");
+    referralCard.appendChild(referralLink);
+    const referralActions = document.createElement("div");
+    referralActions.className = "actions";
+    referralCard.appendChild(referralActions);
+    const copyReferral = sellerText("button", "کپی لینک دعوت", referralActions);
+    copyReferral.className = "btn";
+    copyReferral.type = "button";
+    const shareReferral = sellerText("button", "اشتراک‌گذاری", referralActions);
+    shareReferral.className = "member-btn";
+    shareReferral.type = "button";
+    const referralMessage = sellerText("div", "", referralCard);
+    referralMessage.className = "data-status";
+    copyReferral.addEventListener("click", async function () {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(referralUrl.href);
+        } else {
+          referralLink.focus();
+          referralLink.select();
+          if (!document.execCommand("copy")) throw new Error("copy_unavailable");
+        }
+        referralMessage.textContent = "لینک اختصاصی شما کپی شد؛ آن را برای کسب‌وکارهای دیگر بفرستید.";
+      } catch (error) {
+        referralLink.focus();
+        referralLink.select();
+        referralMessage.textContent = "لینک را انتخاب کنید و گزینه کپی گوشی را بزنید.";
+      }
+    });
+    shareReferral.addEventListener("click", async function () {
+      if (!navigator.share) {
+        copyReferral.click();
+        return;
+      }
+      try {
+        await navigator.share({
+          title: "دعوت به شهرپلاس",
+          text: "برای معرفی کسب‌وکارت در شهرپلاس بشرویه از این لینک استفاده کن:",
+          url: referralUrl.href
+        });
+        referralMessage.textContent = "پنجره اشتراک‌گذاری باز شد.";
+      } catch (error) {
+        if (error && error.name !== "AbortError") referralMessage.textContent = "اشتراک‌گذاری انجام نشد؛ لینک را کپی کنید.";
+      }
+    });
+    const referralCount = sellerText("p", "در حال دریافت آمار معرفی‌ها...", referralCard);
+    referralCount.className = "muted";
+    try {
+      const referralStats = await client.from("stores")
+        .select("id", { count: "exact", head: true })
+        .eq("referred_by_store_id", store.id)
+        .eq("status", "approved");
+      if (referralStats.error) throw referralStats.error;
+      referralCount.textContent = "کسب‌وکارهای تأییدشده‌ای که با معرفی شما پیوسته‌اند: " +
+        Number(referralStats.count || 0).toLocaleString("fa-IR");
+    } catch (error) {
+      console.warn("Referral stats unavailable:", error);
+      referralCount.textContent = "آمار معرفی‌ها فعلاً در دسترس نیست.";
+    }
 
     // Seller-owned public storefront profile editor. RLS keeps status and ownership immutable.
     const profileCard = document.createElement("section");
