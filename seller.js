@@ -150,6 +150,28 @@
         return;
       }
 
+      // Existing applicants can sign in with just email/password and check progress.
+      // Do not force them to re-enter the full application or accidentally create duplicates.
+      if (authMode === "login") {
+        currentStep = "بررسی وضعیت درخواست قبلی";
+        const statusResult = await client.from("seller_applications")
+          .select("business_name,business_type,category,city,status,created_at")
+          .eq("user_id", user.id)
+          .maybeSingle();
+        if (statusResult.error) throw statusResult.error;
+        if (statusResult.data) {
+          const application = statusResult.data;
+          const statusText = application.status === "pending" ? "در انتظار بررسی مدیریت"
+            : application.status === "approved" ? "تأیید و منتشر شده"
+            : application.status === "rejected" ? "رد شده؛ برای پیگیری با پشتیبانی شهرپلاس تماس بگیرید"
+            : "وضعیت: " + application.status;
+          message("وضعیت درخواست «" + application.business_name + "»: " + statusText +
+            ". برای این حساب درخواست جدیدی ثبت نکنید.");
+          submit.textContent = "وضعیت درخواست نمایش داده شد";
+          return;
+        }
+      }
+
       if (!businessName || !category) return message("نام کسب‌وکار و دسته‌بندی را وارد کنید.", true);
       const normalizedPhone = normalizePhone(phone);
       const normalizedWhatsapp = normalizePhone(whatsappPhone);
