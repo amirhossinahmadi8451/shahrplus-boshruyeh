@@ -188,10 +188,10 @@
       const rawPrice = digits($id("spAdPrice").value).replace(/[^0-9]/g,"");
       const parsedPrice = rawPrice ? Number(rawPrice) : null;
       if (parsedPrice !== null && (!Number.isSafeInteger(parsedPrice) || parsedPrice < 0)) throw new Error("قیمت واردشده معتبر نیست.");
-      const phone = digits($id("spAdPhone").value).replace(/[\\s()-]/g,"");
-      const whatsapp = digits($id("spAdWhatsapp").value).replace(/[\\s()-]/g,"");
-      if (!/^\\+?[0-9]{10,15}$/.test(phone)) throw new Error("شماره تماس را با ۱۰ تا ۱۵ رقم وارد کن.");
-      if (whatsapp && !/^\\+?[0-9]{10,15}$/.test(whatsapp)) throw new Error("شماره واتساپ معتبر نیست.");
+      const phone = digits($id("spAdPhone").value).replace(/[\s()-]/g,"");
+      const whatsapp = digits($id("spAdWhatsapp").value).replace(/[\s()-]/g,"");
+      if (!/^\+?[0-9]{10,15}$/.test(phone)) throw new Error("شماره تماس را با ۱۰ تا ۱۵ رقم وارد کن.");
+      if (whatsapp && !/^\+?[0-9]{10,15}$/.test(whatsapp)) throw new Error("شماره واتساپ معتبر نیست.");
       const payload = {
         owner_id:auth.user.id,
         title:$id("spAdTitle").value.trim(),
