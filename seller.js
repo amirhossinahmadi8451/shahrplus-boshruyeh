@@ -734,7 +734,10 @@
     panel.appendChild(promoCard);
     sellerText("h3", "متن آماده معرفی کسب‌وکار شما", promoCard);
     sellerText("p", "بدون نوشتن متن تبلیغاتی، معرفی ویترین خودتان را در واتساپ، تلگرام یا استوری منتشر کنید.", promoCard);
-    const publicStoreUrl = new URL("/kasbokar/" + encodeURIComponent(store.id), window.location.origin).href;
+    const publicStoreLink = new URL(window.location.pathname || "/", window.location.origin);
+    publicStoreLink.search = window.location.search;
+    publicStoreLink.hash = "business-" + store.id;
+    const publicStoreUrl = publicStoreLink.href;
     const customerPromoText = "🌟 با کسب‌وکار «" + store.name + "» در شهرپلاس آشنا شوید\n" +
       (store.category ? "دسته‌بندی: " + store.category + "\n" : "") +
       "برای دیدن معرفی و راه‌های سفارش، این لینک را باز کنید:\n" + publicStoreUrl +
@@ -779,7 +782,7 @@
     shareCustomers.addEventListener("click", async function () {
       if (navigator.share) {
         try {
-          await navigator.share({ title: "معرفی " + store.name + " در شهرپلاس", text: customerPromoText });
+          await navigator.share({ title: "معرفی " + store.name + " در شهرپلاس", text: customerPromoText, url: publicStoreUrl });
           promoMessage.textContent = "متن معرفی برای اشتراک‌گذاری آماده شد.";
         } catch (error) {
           if (error && error.name !== "AbortError") promoMessage.textContent = "اشتراک‌گذاری انجام نشد؛ متن آماده را کپی کنید.";
@@ -815,7 +818,8 @@
       if (market) market.scrollIntoView({behavior:"smooth",block:"start"});
       if (create) create.click();
     });
-    const storefrontUrl = new URL(window.location.pathname, window.location.origin);
+    const storefrontUrl = new URL(window.location.pathname || "/", window.location.origin);
+    storefrontUrl.search = window.location.search;
     storefrontUrl.hash = "business-" + store.id;
     const storefrontLink = document.createElement("input");
     storefrontLink.className = "field";
