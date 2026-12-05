@@ -139,7 +139,7 @@
       const normalizedPhone = normalizePhone(phone);
       const normalizedWhatsapp = normalizePhone(whatsappPhone);
       if (!normalizedPhone && !normalizedWhatsapp) return message("برای ارتباط مشتری، شماره تماس یا واتساپ را وارد کنید.", true);
-      if ((normalizedPhone && !/^\\+?[0-9]{10,15}$/.test(normalizedPhone)) || (normalizedWhatsapp && !/^\\+?[0-9]{10,15}$/.test(normalizedWhatsapp))) return message("شماره تماس و واتساپ باید با ۱۰ تا ۱۵ رقم معتبر وارد شوند.", true);
+      if ((normalizedPhone && !/^\+?[0-9]{10,15}$/.test(normalizedPhone)) || (normalizedWhatsapp && !/^\+?[0-9]{10,15}$/.test(normalizedWhatsapp))) return message("شماره تماس و واتساپ باید با ۱۰ تا ۱۵ رقم معتبر وارد شوند.", true);
       if (instagramUrl && !/^(@?[a-zA-Z0-9._]{1,30}|https?:\/\/(www\.)?instagram\.com\/[a-zA-Z0-9._]+\/?$)/i.test(instagramUrl)) return message("آدرس اینستاگرام معتبر نیست؛ نام کاربری یا لینک صفحه را وارد کنید.", true);
       if (photo && (!["image/jpeg","image/png","image/webp"].includes(photo.type) || photo.size > 5 * 1024 * 1024)) return message("عکس باید JPG یا PNG یا WEBP و حداکثر ۵ مگابایت باشد.", true);
 
