@@ -2,6 +2,7 @@
 (function () {
   const $ = (id) => document.getElementById(id);
   let applications = [];
+  let storeProducts = [];
   let authMode = "signup";
 
   const header = document.querySelector(".header-actions");
@@ -294,29 +295,42 @@
     tab.addEventListener("click", function () { window.showAdminTab("sellerApps", tab); });
     adminTabs.appendChild(tab);
   }
+  if (adminTabs && !$("storeProductsTab")) {
+    const tab = document.createElement("button");
+    tab.id = "storeProductsTab";
+    tab.className = "tab";
+    tab.textContent = "محصولات در انتظار تأیید";
+    tab.addEventListener("click", function () { window.showAdminTab("storeProducts", tab); });
+    adminTabs.appendChild(tab);
+  }
 
   // Capture approval clicks at document level so dynamic admin cards always work.
   // Stop the older generic admin handler from swallowing this seller-specific action.
   document.addEventListener("click", function (event) {
     const target = event.target;
     if (!(target instanceof Element)) return;
-    const button = target.closest('[data-action="seller-application"]');
+    const applicationButton = target.closest('[data-action="seller-application"]');
+    const productButton = target.closest('[data-action="store-product"]');
+    const button = applicationButton || productButton;
     if (!button || button.dataset.reviewBusy === "true") return;
     event.preventDefault();
     event.stopPropagation();
     button.dataset.reviewBusy = "true";
-    reviewApplication(button.dataset.id, button.dataset.status, button)
-      .finally(function () { button.dataset.reviewBusy = "false"; });
+    const task = applicationButton
+      ? reviewApplication(button.dataset.id, button.dataset.status, button)
+      : reviewStoreProduct(button.dataset.id, button.dataset.status, button);
+    task.finally(function () { button.dataset.reviewBusy = "false"; });
   }, true);
 
   const originalShowAdminTab = window.showAdminTab;
   if (typeof originalShowAdminTab === "function") {
     window.showAdminTab = function (tab, button) {
-      if (tab !== "sellerApps") return originalShowAdminTab(tab, button);
-      if (typeof currentAdminTab !== "undefined") currentAdminTab = "sellerApps";
+      if (tab !== "sellerApps" && tab !== "storeProducts") return originalShowAdminTab(tab, button);
+      if (typeof currentAdminTab !== "undefined") currentAdminTab = tab;
       document.querySelectorAll(".tab").forEach(function (item) { item.classList.remove("active"); });
-      (button || $("sellerApplicationsTab")).classList.add("active");
-      renderApplications();
+      (button || (tab === "sellerApps" ? $("sellerApplicationsTab") : $("storeProductsTab"))).classList.add("active");
+      if (tab === "sellerApps") renderApplications();
+      else renderStoreProducts();
     };
   }
 
@@ -334,7 +348,61 @@
       } catch (error) {
         console.warn("Seller application table is not ready:", error);
       }
+      try {
+        const products = await client.from("store_products")
+          .select("id,store_id,owner_id,name,description,category,price_toman,price_label,photo_path,status,created_at,stores(name)")
+          .eq("status", "pending").order("created_at", {ascending:false});
+        if (products.error) throw products.error;
+        storeProducts = products.data || [];
+        if (typeof currentAdminTab !== "undefined" && currentAdminTab === "storeProducts") renderStoreProducts();
+      } catch (error) {
+        console.warn("Seller application table is not ready:", error);
+      }
     };
+  }
+
+  async function renderStoreProducts() {
+    const host = $("adminContent");
+    if (!host) return;
+    const pending = storeProducts.filter(function(item){return item.status==="pending";});
+    if (!pending.length) { host.innerHTML = '<div class="empty">محصول یا خدمت تازه‌ای در انتظار تأیید نیست.</div>'; return; }
+    host.innerHTML = pending.map(function(item){
+      const storeName = item.stores && (Array.isArray(item.stores) ? item.stores[0] && item.stores[0].name : item.stores.name) || "کسب‌وکار محلی";
+      const photoUrl = item.photo_path ? client.storage.from("store-photos").getPublicUrl(item.photo_path).data.publicUrl : "";
+      const price = item.price_toman !== null ? Number(item.price_toman).toLocaleString("fa-IR")+" تومان" : item.price_label || "قیمت توافقی";
+      return '<article class="admin-item">'+
+        (photoUrl ? '<img src="'+safe(photoUrl)+'" alt="عکس محصول" style="width:100%;max-height:190px;object-fit:cover;border-radius:12px">' : '')+
+        '<h3>'+safe(item.name)+'</h3><p>کسب‌وکار: '+safe(storeName)+'</p>'+
+        '<p>دسته‌بندی: '+safe(item.category || "ثبت نشده")+' | قیمت: '+safe(price)+'</p>'+
+        '<p>توضیحات: '+safe(item.description || "ثبت نشده")+'</p>'+
+        '<p>شناسه صاحب حساب: <small>'+safe(item.owner_id)+'</small></p>'+
+        '<p>تاریخ ثبت: '+new Date(item.created_at).toLocaleDateString("fa-IR")+'</p>'+
+        '<div class="actions"><button class="approve" data-action="store-product" data-id="'+safe(item.id)+'" data-status="approved">تأیید و انتشار</button>'+
+        '<button class="reject" data-action="store-product" data-id="'+safe(item.id)+'" data-status="rejected">رد محصول</button></div></article>';
+    }).join("");
+  }
+
+  async function reviewStoreProduct(id, status, button) {
+    const product = storeProducts.find(function(item){return item.id===id;});
+    if (!product || !adminUser || !adminUser.id || !["approved","rejected"].includes(status)) {
+      showMessage("adminMessage","درخواست محصول معتبر نیست یا نشست مدیریت منقضی شده است.",true); return;
+    }
+    if (!confirm(status==="approved" ? "این محصول در ویترین عمومی منتشر شود؟" : "این محصول رد شود؟")) return;
+    const oldText = button ? button.textContent : "";
+    if(button){button.disabled=true;button.textContent="در حال ثبت...";}
+    try {
+      const result = await client.from("store_products").update({status})
+        .eq("id",id).eq("status","pending").select("id").maybeSingle();
+      if(result.error) throw result.error;
+      if(!result.data) throw new Error("product_not_pending");
+      storeProducts = storeProducts.filter(function(item){return item.id!==id;});
+      renderStoreProducts();
+      showMessage("adminMessage",status==="approved"?"محصول تأیید و در ویترین منتشر شد.":"محصول رد شد.");
+      if(typeof window.loadPublicData==="function" && status==="approved") await window.loadPublicData();
+    } catch(error) {
+      console.error("Product moderation failed:",error);
+      showMessage("adminMessage","بررسی محصول انجام نشد؛ دوباره تلاش کنید.",true);
+    } finally { if(button){button.disabled=false;button.textContent=oldText;} }
   }
 
   async function renderApplications() {
