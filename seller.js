@@ -1088,6 +1088,7 @@
       if(photo && (!["image/jpeg","image/png","image/webp"].includes(photo.type)||photo.size>5*1024*1024)){productMessage.textContent="عکس باید JPG یا PNG یا WEBP و حداکثر ۵ مگابایت باشد.";return;}
       productSave.disabled=true; productMessage.textContent=editingProductId ? "در حال ذخیره اصلاحات..." : "در حال ثبت محصول...";
       let photoPath=null;
+      let productSaved=false;
       try {
         if(photo) {
           const ext=photo.type==="image/png"?"png":photo.type==="image/webp"?"webp":"jpg";
@@ -1105,6 +1106,7 @@
             price_label:priceLabel||null,photo_path:photoPath || previous.data.photo_path,status:"pending"
           }).eq("id",editingProductId).eq("store_id",store.id).eq("status","pending").select("id").maybeSingle();
           if (changed.error || !changed.data) throw changed.error || new Error("product_not_updated");
+          productSaved=true;
           if (photoPath && previous.data.photo_path) await client.storage.from("store-photos").remove([previous.data.photo_path]);
           productMessage.textContent="✓ اصلاحات ذخیره شد و محصول دوباره در صف بررسی قرار گرفت.";
           editingProductId=null; productSave.textContent="ثبت محصول برای بررسی"; productCancel.style.display="none";
@@ -1115,6 +1117,7 @@
             price_label:priceLabel||null,photo_path:photoPath,status:"pending"
           }).select("id").single();
           if(saved.error) throw saved.error;
+          productSaved=true;
           productMessage.textContent="✓ محصول ثبت شد و پس از تأیید مدیریت در ویترین نمایش داده می‌شود.";
         }
         productName.value="";productCategory.value="";productDescription.value="";
@@ -1122,7 +1125,7 @@
         await loadSellerProducts();
       } catch(error) {
         console.error("Product submission failed:",error);
-        if(photoPath) { try{await client.storage.from("store-photos").remove([photoPath]);}catch(_){} }
+        if(photoPath && !productSaved) { try{await client.storage.from("store-photos").remove([photoPath]);}catch(_){} }
         productMessage.textContent="ثبت محصول انجام نشد؛ اتصال و دسترسی حساب را بررسی کنید.";
       } finally { productSave.disabled=false; }
     });
