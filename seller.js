@@ -1039,16 +1039,21 @@
               await loadSellerProducts();
             } catch (_) { productMessage.textContent = "تغییر وضعیت انجام نشد؛ دوباره تلاش کنید."; toggle.disabled = false; }
           });
-          const share = sellerText("button", "اشتراک‌گذاری", card);
-          share.type = "button"; share.className = "member-btn"; share.style.marginInlineStart = "7px";
-          share.addEventListener("click", async function() {
-            const url = new URL("/mahsool/"+encodeURIComponent(item.id),window.location.origin).href;
-            try {
-              if (navigator.share) await navigator.share({title:item.name,text:"مشاهده "+item.name+" در ویترین "+store.name+"، شهرپلاس",url});
-              else if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(url); productMessage.textContent = "لینک محصول کپی شد."; }
-              else window.prompt("لینک محصول را کپی کنید:",url);
-            } catch(error) { if(error && error.name!=="AbortError") window.prompt("لینک محصول:",url); }
-          });
+          if (item.is_active) {
+            const share = sellerText("button", "اشتراک‌گذاری", card);
+            share.type = "button"; share.className = "member-btn"; share.style.marginInlineStart = "7px";
+            share.addEventListener("click", async function() {
+              const url = new URL(window.location.pathname || "/",window.location.origin);
+              url.search = window.location.search;
+              url.hash = "product-" + item.id;
+              const shareUrl = url.href;
+              try {
+                if (navigator.share) await navigator.share({title:item.name,text:"مشاهده "+item.name+" در ویترین "+store.name+"، شهرپلاس",url:shareUrl});
+                else if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(shareUrl); productMessage.textContent = "لینک اختصاصی محصول کپی شد."; }
+                else window.prompt("لینک اختصاصی محصول را کپی کنید:",shareUrl);
+              } catch(error) { if(error && error.name!=="AbortError") window.prompt("لینک اختصاصی محصول:",shareUrl); }
+            });
+          }
         } else if (item.status === "pending" || item.status === "rejected") {
           if (item.status === "pending") {
             const edit = sellerText("button", "ویرایش اطلاعات", card);
