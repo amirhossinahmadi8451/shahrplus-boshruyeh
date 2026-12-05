@@ -24,7 +24,7 @@
     '<button class="close" type="button" id="sellerClose">×</button>',
     '<h3 id="sellerHeading">معرفی کسب‌وکار در شهرپلاس</h3>',
     '<p class="muted" id="sellerIntro">محصول یا خدماتت را به مردم بشرویه معرفی کن؛ حتی اگر مغازه نداری. ثبت درخواست معرفی اولیه رایگان است.</p>',
-    '<div id="sellerNameField"><label for="sellerOwnerName">نام و نام خانوادگی صاحب فروشگاه</label><input class="field" id="sellerOwnerName" maxlength="100" placeholder="نام صاحب فروشگاه"></div>',
+    '<p class="muted">برای پیگیری درخواست، یک حساب ساده با ایمیل و رمز عبور می‌سازی؛ نام شخصی جداگانه لازم نیست.</p>',
     '<label for="sellerAccountEmail">ایمیل حساب</label><input class="field" id="sellerAccountEmail" type="email" autocomplete="email" placeholder="ایمیل">',
     '<label for="sellerAccountPassword">رمز عبور</label><input class="field" id="sellerAccountPassword" type="password" placeholder="حداقل ۶ کاراکتر">',
     '<div class="notice" style="margin-top:14px">',
@@ -115,7 +115,6 @@
   function toggleMode() { authMode = authMode === "signup" ? "login" : "signup"; updateMode(); }
   function updateMode() {
     const signup = authMode === "signup";
-    $("sellerNameField").style.display = signup ? "block" : "none";
     $("sellerHeading").textContent = signup ? "ثبت‌نام صاحب فروشگاه" : "ورود صاحب فروشگاه";
     $("sellerIntro").textContent = signup
       ? "حتی بدون مغازه هم می‌توانید رایگان معرفی شوید؛ فقط اطلاعات اولیه و راه ارتباط مشتری را ثبت کنید."
@@ -128,7 +127,6 @@
   async function submitApplication() {
     const email = $("sellerAccountEmail").value.trim();
     const password = $("sellerAccountPassword").value;
-    const ownerName = $("sellerOwnerName").value.trim();
     const businessName = $("sellerBusinessName").value.trim();
     const category = $("sellerBusinessCategory").value;
     const businessType = $("sellerBusinessType").value;
@@ -138,7 +136,7 @@
     const phone = $("sellerBusinessPhone").value.trim();
     const description = $("sellerBusinessDescription").value.trim();
     const photo = $("sellerBusinessPhoto").files && $("sellerBusinessPhoto").files[0];
-    if (!email || !password || (authMode === "signup" && !ownerName)) return message("ایمیل، رمز عبور و نام صاحب فروشگاه را کامل کنید.", true);
+    if (!email || !password) return message("ایمیل و رمز عبور را کامل کنید.", true);
     if (password.length < 6) return message("رمز عبور باید حداقل ۶ کاراکتر باشد.", true);
 
     // Validate the business application before creating an account. This avoids
@@ -163,7 +161,7 @@
       message("در حال ورود به حساب...");
       let user;
       if (authMode === "signup") {
-        const result = await client.auth.signUp({ email, password, options: { data: { full_name: ownerName } } });
+        const result = await client.auth.signUp({ email, password, options: { data: { full_name: businessName || "صاحب کسب‌وکار شهرپلاس" } } });
         if (result.error) throw result.error;
         user = result.data.user;
         if (!result.data.session) {
