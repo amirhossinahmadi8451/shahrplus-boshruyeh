@@ -38,7 +38,7 @@
     '<label for="sellerInstagramUrl">صفحه اینستاگرام (اختیاری)</label><input class="field" id="sellerInstagramUrl" maxlength="160" placeholder="@your_page یا لینک صفحه">',
     '<label for="sellerBusinessDescription">معرفی کوتاه (اختیاری)</label><textarea class="field" id="sellerBusinessDescription" rows="3" maxlength="1000" placeholder="کالاها یا خدمات فروشگاه"></textarea>',
     '<label for="sellerBusinessPhoto">عکس فروشگاه یا تابلو (اختیاری، حداکثر ۵ مگابایت)</label><input class="field" id="sellerBusinessPhoto" type="file" accept="image/jpeg,image/png,image/webp">',
-    '</details>'
+    '</details>',
     '<p class="muted">درخواست پس از بررسی مدیریت منتشر می‌شود. ثبت معرفی اولیه رایگان است و به معنی خرید عضویت پولی شهرپلاس نیست.</p>',
     '</div>',
     '<button class="btn" id="sellerApplicationSubmit" style="width:100%">ساخت حساب و ارسال درخواست</button>',
