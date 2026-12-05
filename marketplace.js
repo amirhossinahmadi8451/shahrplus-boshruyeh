@@ -34,6 +34,11 @@
   .sp-ad-contact button[data-sp-delete]{background:#fff0ed;color:#9a493e}
   .sp-ad-contact button:disabled{opacity:.55;cursor:wait}
   .sp-market-note{font-size:11px!important;line-height:1.8;margin-top:13px!important}
+  .sp-safety{margin-top:14px;padding:13px 15px;border:1px solid #eadfc5;border-radius:15px;background:#fbf7ed;color:#62543a;font-size:12px;line-height:1.9}
+  .sp-safety summary{cursor:pointer;font-weight:800;color:#765c2c}
+  .sp-safety ul{margin:9px 0;padding-right:20px}
+  .sp-safety p{font-size:11px!important;color:#76694f!important;margin:8px 0}
+  .sp-safety a{color:#315b45;font-size:11px}
   .sp-market-empty{grid-column:1/-1;text-align:center;border:1px dashed #d9ded5;border-radius:17px;padding:26px;color:#78847b;font-size:13px}
   .sp-ad-form{display:grid;gap:9px;margin-top:14px}
   .sp-ad-form label{font-size:12px;color:#405a4b}
@@ -77,6 +82,17 @@
         <button class="sp-market-filter" data-kind="rent">اجاره</button>
       </div>
       <div class="sp-ad-grid" id="spAdList"><div class="sp-market-empty">در حال دریافت آگهی‌های بشرویه...</div></div>
+      <details class="sp-safety" id="spSafetyTips">
+        <summary>نکات مهم برای معامله امن</summary>
+        <ul>
+          <li>پیش از دیدن کالا و بررسی آن، بیعانه یا پیش‌پرداخت واریز نکن.</li>
+          <li>کد پیامکی، رمز پویا، تصویر کارت بانکی یا مدارک هویتی را برای افراد ناشناس نفرست.</li>
+          <li>رسید ارسالی طرف مقابل کافی نیست؛ واریز وجه را در حساب بانکی خودت بررسی کن.</li>
+          <li>تا حد امکان معامله را حضوری و در محل امن انجام بده.</li>
+        </ul>
+        <p>شهرپلاس واسطه پرداخت یا ضامن معامله نیست؛ پیش از هر پرداخت، هویت طرف مقابل و کالا را بررسی کن.</p>
+        <a href="https://www.tasnimnews.ir/fa/news/1405/02/06/3575356/" target="_blank" rel="noopener noreferrer">منبع: هشدار پلیس فتا درباره کلاهبرداری بیعانه</a>
+      </details>
       <p class="sp-market-note">ثبت آگهی رایگان است. هر آگهی پیش از انتشار بررسی می‌شود و پس از ۳۰ روز از ویترین عمومی خارج خواهد شد.</p>
     </section>
     <div class="modal-bg" id="spAdModal" role="dialog" aria-modal="true" aria-labelledby="spAdModalTitle">
