@@ -80,7 +80,7 @@
           </div>
           <div><label for="spAdDescription">توضیحات</label><textarea class="field" id="spAdDescription" maxlength="1200" minlength="15" required placeholder="وضعیت کالا یا جزئیات خدمت را کوتاه و روشن بنویس..."></textarea></div>
           <div class="sp-ad-form-grid">
-            <div><label for="spAdPrice">قیمت به تومان (اختیاری)</label><input class="field" id="spAdPrice" inputmode="numeric" type="number" min="0" step="1000" placeholder="مثلاً ۲۵۰۰۰۰۰"></div>
+            <div><label for="spAdPrice">قیمت به تومان (اختیاری)</label><input class="field" id="spAdPrice" inputmode="numeric" type="text" pattern="[0-9۰-۹٠-٩]*" autocomplete="off" placeholder="مثلاً ۲۵۰۰۰۰۰"></div>
             <div><label for="spAdPhone">شماره تماس</label><input class="field" id="spAdPhone" inputmode="tel" maxlength="20" required placeholder="۰۹۱۵۱۲۳۴۵۶۷"></div>
           </div>
           <div><label for="spAdWhatsapp">شماره واتساپ (اختیاری)</label><input class="field" id="spAdWhatsapp" inputmode="tel" maxlength="20" placeholder="در صورت متفاوت بودن"></div>
