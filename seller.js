@@ -749,7 +749,7 @@
       });
     }
     function posterLine(value, maxLength) {
-      const text = String(value || "").replace(/\\s+/g, " ").trim();
+      const text = String(value || "").replace(/\s+/g, " ").trim();
       return text.length > maxLength ? text.slice(0, maxLength - 1) + "…" : text;
     }
     const posterName = posterLine(store.name, 30);
@@ -836,13 +836,39 @@
     copyBusinessInvite.addEventListener("click", function () {
       copyPromoText(businessInviteText, "متن دعوت کسب‌وکارها به همراه لینک اختصاصی معرف کپی شد.");
     });
-    downloadPoster.addEventListener("click", function () {
-      const blob = new Blob([posterSvg], {type:"image/svg+xml;charset=utf-8"});
+    async function createPosterPng() {
+      const svgBlob = new Blob([posterSvg], {type:"image/svg+xml;charset=utf-8"});
+      const svgUrl = URL.createObjectURL(svgBlob);
+      try {
+        return await new Promise(function (resolve, reject) {
+          const image = new Image();
+          image.onload = function () {
+            const canvas = document.createElement("canvas");
+            canvas.width = 1080; canvas.height = 1080;
+            const context = canvas.getContext("2d");
+            if (!context) { reject(new Error("canvas_unavailable")); return; }
+            context.drawImage(image, 0, 0, 1080, 1080);
+            canvas.toBlob(function (blob) {
+              if (blob) resolve(blob); else reject(new Error("png_export_failed"));
+            }, "image/png");
+          };
+          image.onerror = function () { reject(new Error("poster_render_failed")); };
+          image.src = svgUrl;
+        });
+      } finally {
+        URL.revokeObjectURL(svgUrl);
+      }
+    }
+    downloadPoster.addEventListener("click", async function () {
+      let blob;
+      let extension = "png";
+      try { blob = await createPosterPng(); }
+      catch (_) { blob = new Blob([posterSvg], {type:"image/svg+xml;charset=utf-8"}); extension = "svg"; }
       const fileUrl = URL.createObjectURL(blob);
       const link = document.createElement("a");
-      const safeName = String(store.name || "shahrplus").replace(/[^\\p{L}\\p{N}-]+/gu, "-").replace(/^-+|-+$/g, "").slice(0,48) || "shahrplus";
+      const safeName = String(store.name || "shahrplus").replace(/[^\u0600-\u06FF\w-]+/g, "-").replace(/^-+|-+$/g, "").slice(0,48) || "shahrplus";
       link.href = fileUrl;
-      link.download = "shahrplus-" + safeName + "-poster.svg";
+      link.download = "shahrplus-" + safeName + "-poster." + extension;
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -850,15 +876,15 @@
       promoMessage.textContent = "کارت معرفی ذخیره شد؛ می‌توانید آن را در شبکه‌های اجتماعی منتشر کنید.";
     });
     sharePoster.addEventListener("click", async function () {
-      const blob = new Blob([posterSvg], {type:"image/svg+xml"});
-      const file = new File([blob], "shahrplus-storefront.svg", {type:"image/svg+xml"});
       try {
+        const blob = await createPosterPng();
+        const file = new File([blob], "shahrplus-storefront.png", {type:"image/png"});
         if (navigator.canShare && navigator.canShare({files:[file]}) && navigator.share) {
           await navigator.share({files:[file],title:"معرفی " + store.name + " در شهرپلاس",text:customerPromoText});
-          promoMessage.textContent = "کارت معرفی برای اشتراک‌گذاری ارسال شد.";
+          promoMessage.textContent = "کارت تصویری برای اشتراک‌گذاری آماده شد.";
         } else if (navigator.share) {
           await navigator.share({title:"معرفی " + store.name + " در شهرپلاس",text:customerPromoText,url:publicStoreUrl});
-          promoMessage.textContent = "لینک و متن معرفی آماده اشتراک‌گذاری شد؛ برای ارسال تصویر، کارت را دانلود کنید.";
+          promoMessage.textContent = "لینک معرفی آماده شد؛ برای انتشار تصویر، کارت را دانلود کنید.";
         } else {
           downloadPoster.click();
         }
