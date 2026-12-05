@@ -958,7 +958,7 @@ function renderStores() {
   const dailyPool = showDailyPicks ? allStores.slice().sort((a,b)=>String(a.id).localeCompare(String(b.id))) : [];
   const dayNumber = Math.floor(new Date().setHours(0,0,0,0) / 86400000);
   const dailyPicks = dailyPool.length
-    ? [0,1].map(offset=>dailyPool[(dayNumber*2+offset)%dailyPool.length]).filter(Boolean)
+    ? Array.from({length:Math.min(2,dailyPool.length)},(_,offset)=>dailyPool[(dayNumber*2+offset)%dailyPool.length]).filter(Boolean)
     : [];
   const dailyPickIds = new Set(dailyPicks.map(store=>store.id));
   const dailyPicksMarkup = dailyPicks.length
