@@ -719,14 +719,54 @@
     });
     const referralCount = sellerText("p", "در حال دریافت آمار معرفی‌ها...", referralCard);
     referralCount.className = "muted";
+    const referralAchievement = document.createElement("div");
+    referralAchievement.className = "notice";
+    referralAchievement.style.marginTop = "12px";
+    referralAchievement.setAttribute("aria-live", "polite");
+    referralCard.appendChild(referralAchievement);
+    function renderReferralAchievement(count) {
+      const levels = [
+        {min: 10, title: "پیشگام شهرپلاس", next: null},
+        {min: 5, title: "سفیر شهرپلاس", next: 10},
+        {min: 3, title: "همراه شهرپلاس", next: 5},
+        {min: 1, title: "معرف فعال شهرپلاس", next: 3},
+        {min: 0, title: "شروع مسیر معرفی", next: 1}
+      ];
+      const level = levels.find(item => count >= item.min) || levels[levels.length - 1];
+      const next = level.next;
+      const progress = next === null ? 100 : Math.min(100, Math.round((count / next) * 100));
+      referralAchievement.replaceChildren();
+      sellerText("strong", "نشان افتخاری شما: " + level.title, referralAchievement);
+      const detail = next === null
+        ? "شما به جمع پیشگامان معرفی کسب‌وکار در شهرپلاس رسیده‌اید."
+        : count === 0
+          ? "با تأیید اولین کسب‌وکار معرفی‌شده، نشان معرف فعال را دریافت می‌کنید."
+          : "برای رسیدن به نشان بعدی، " + (next - count).toLocaleString("fa-IR") + " معرفی تأییدشده دیگر لازم است.";
+      sellerText("p", detail, referralAchievement);
+      const track = document.createElement("div");
+      track.setAttribute("role", "progressbar");
+      track.setAttribute("aria-label", "پیشرفت تا نشان بعدی");
+      track.setAttribute("aria-valuemin", "0");
+      track.setAttribute("aria-valuemax", "100");
+      track.setAttribute("aria-valuenow", String(progress));
+      track.style.cssText = "height:9px;background:rgba(120,130,145,.2);border-radius:99px;overflow:hidden;margin:8px 0";
+      const fill = document.createElement("div");
+      fill.style.cssText = "height:100%;width:" + progress + "%;background:var(--primary,#2878d0);border-radius:99px;transition:width .25s";
+      track.appendChild(fill);
+      referralAchievement.appendChild(track);
+      sellerText("small", next === null ? "بالاترین نشان فعلی" : count.toLocaleString("fa-IR") + " از " + next.toLocaleString("fa-IR") + " معرفی تأییدشده تا نشان بعدی", referralAchievement);
+      sellerText("small", "این نشان‌ها فعلاً افتخاری‌اند و به معنی پاداش مالی یا تخفیف نیستند.", referralAchievement).style.display = "block";
+    }
     try {
       const referralStats = await client.from("stores")
         .select("id", { count: "exact", head: true })
         .eq("referred_by_store_id", store.id)
         .eq("status", "approved");
       if (referralStats.error) throw referralStats.error;
+      const approvedReferralCount = Number(referralStats.count || 0);
       referralCount.textContent = "کسب‌وکارهای تأییدشده‌ای که با معرفی شما پیوسته‌اند: " +
-        Number(referralStats.count || 0).toLocaleString("fa-IR");
+        approvedReferralCount.toLocaleString("fa-IR");
+      renderReferralAchievement(approvedReferralCount);
     } catch (error) {
       console.warn("Referral stats unavailable:", error);
       referralCount.textContent = "آمار معرفی‌ها فعلاً در دسترس نیست.";
