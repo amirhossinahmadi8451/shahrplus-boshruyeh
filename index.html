@@ -830,6 +830,51 @@ function showStore(id, updateHash = true) {
       });
     }).catch(error=>{console.warn("Storefront items unavailable:",error);productsHost.textContent="نمایش محصولات فعلاً ممکن نیست.";});
 
+  const productsTitle=document.createElement("h2");
+  productsTitle.textContent="محصولات و خدمات این کسب‌وکار";
+  productsTitle.style.cssText="font-size:18px;border-top:1px solid #e8e5dc;padding-top:18px;margin-top:20px";
+  panel.appendChild(productsTitle);
+  const productsHost=document.createElement("div");
+  productsHost.style.cssText="display:grid;gap:10px";
+  productsHost.textContent="در حال دریافت محصولات و خدمات...";
+  panel.appendChild(productsHost);
+  client.from("marketplace_ads")
+    .select("id,title,description,ad_type,price_toman,contact_phone,whatsapp_phone,created_at")
+    .eq("store_id",store.id).eq("status","approved").gt("expires_at",new Date().toISOString())
+    .order("created_at",{ascending:false}).limit(8)
+    .then(({data,error})=>{
+      productsHost.replaceChildren();
+      if(error){productsHost.textContent="نمایش محصولات فعلاً ممکن نیست.";return;}
+      if(!data || !data.length){productsHost.textContent="هنوز محصول یا خدمت فعالی در ویترین ثبت نشده است.";return;}
+      data.forEach(item=>{
+        const card=document.createElement("article");
+        card.style.cssText="padding:13px 15px;margin:8px 0;border-radius:14px;background:#f7f8f3;border:1px solid #e5e9df";
+        const heading=document.createElement("strong");
+        heading.textContent=item.title;
+        card.appendChild(heading);
+        const kind=document.createElement("span");
+        kind.textContent=" · "+({sell:"برای فروش",service:"خدمات",wanted:"درخواست خرید",rent:"اجاره"}[item.ad_type]||"آگهی");
+        kind.style.cssText="font-size:11px;color:#987b42";
+        heading.appendChild(kind);
+        const desc=document.createElement("p");
+        desc.textContent=item.description;
+        desc.style.cssText="margin:6px 0;font-size:12px;line-height:1.9;color:#63736a";
+        card.appendChild(desc);
+        const price=document.createElement("strong");
+        price.textContent=item.price_toman==null?"قیمت: توافقی":"قیمت: "+Number(item.price_toman).toLocaleString("fa-IR")+" تومان";
+        price.style.cssText="display:block;font-size:12px;color:#28563e";
+        card.appendChild(price);
+        const contact=document.createElement("div");
+        contact.style.cssText="display:flex;gap:8px;flex-wrap:wrap;margin-top:9px";
+        const phone=String(item.contact_phone||"").replace(/[^0-9+]/g,"");
+        if(phone){const call=document.createElement("a");call.href="tel:"+phone;call.textContent="تماس برای این مورد";call.style.cssText="font-size:11px;color:#28563e";contact.appendChild(call);}
+        const wa=String(item.whatsapp_phone||item.contact_phone||"").replace(/[^0-9]/g,"").replace(/^0/,"98");
+        if(wa.length>=10){const msg=document.createElement("a");msg.href="https://wa.me/"+wa;msg.target="_blank";msg.rel="noopener noreferrer";msg.textContent="سفارش در واتساپ";msg.style.cssText="font-size:11px;color:#28563e";contact.appendChild(msg);}
+        card.appendChild(contact);
+        productsHost.appendChild(card);
+      });
+    }).catch(error=>{console.warn("Storefront items unavailable:",error);productsHost.textContent="نمایش محصولات فعلاً ممکن نیست.";});
+
   const discountTitle=document.createElement("h2");
   discountTitle.textContent="تخفیف‌ها و پیشنهادها";
   discountTitle.style.cssText="font-size:18px;border-top:1px solid #e8e5dc;padding-top:18px;margin-top:20px";
