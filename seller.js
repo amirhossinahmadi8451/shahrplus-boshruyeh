@@ -46,7 +46,9 @@
   ].join("");
   document.body.appendChild(modal);
   const introduceBusinessButton = $("introduceBusinessButton");
+  const founderApplyButton = $("founderApplyButton");
   if (introduceBusinessButton) introduceBusinessButton.addEventListener("click", openModal);
+  if (founderApplyButton) founderApplyButton.addEventListener("click", openModal);
   $("sellerClose").addEventListener("click", closeModal);
   modal.addEventListener("click", function (event) { if (event.target === modal) closeModal(); });
   document.addEventListener("keydown", function (event) { if (event.key === "Escape" && modal.style.display === "flex") closeModal(); });
@@ -104,7 +106,7 @@
     $("sellerNameField").style.display = signup ? "block" : "none";
     $("sellerHeading").textContent = signup ? "ثبت‌نام صاحب فروشگاه" : "ورود صاحب فروشگاه";
     $("sellerIntro").textContent = signup
-      ? "برای فروشگاه خود حساب جداگانه بسازید و درخواست همکاری ارسال کنید."
+      ? "حتی بدون مغازه هم می‌توانید رایگان معرفی شوید؛ فقط اطلاعات اولیه و راه ارتباط مشتری را ثبت کنید."
       : "با حساب مخصوص فروشگاه وارد شوید و درخواست همکاری را ثبت کنید.";
     $("sellerApplicationSubmit").textContent = signup ? "ساخت حساب و ارسال درخواست" : "ورود و ارسال درخواست";
     $("sellerModeToggle").textContent = signup ? "قبلاً حساب ساخته‌ام؛ ورود" : "حساب ندارید؟ ثبت‌نام فروشگاه";
