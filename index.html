@@ -1007,7 +1007,8 @@ function getActiveDiscounts(storeId) {
     .filter(d => {
       if (d.store_id !== storeId) return false;
       if (d.status && d.status !== "approved") return false;
-      if (!isValidDateOnly(d.valid_from) || !isValidDateOnly(d.valid_until)) return false;
+      if (d.valid_from && !isValidDateOnly(d.valid_from)) return false;
+      if (d.valid_until && !isValidDateOnly(d.valid_until)) return false;
       if (d.valid_from && d.valid_from > today) return false;
       if (d.valid_until && d.valid_until < today) return false;
       if (d.valid_from && d.valid_until && d.valid_from > d.valid_until) return false;
