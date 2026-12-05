@@ -381,3 +381,288 @@
 
   loadAds(false);
 })();
+
+
+/* Community newsroom: citizen submissions with admin-only publishing. */
+(function () {
+  "use strict";
+  const root = document.getElementById("localNews");
+  if (!root || document.getElementById("communityReports")) return;
+  const css = document.createElement("style");
+  css.textContent = `
+    .sp-community{margin:0 0 28px;padding:clamp(17px,3vw,25px);border:1px solid #dfe7dd;border-radius:23px;background:#f9fbf7}
+    .sp-community-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap}
+    .sp-community-kicker{font-size:10px;font-weight:800;letter-spacing:1.4px;color:#98783c}
+    .sp-community h2{margin:5px 0;color:#173d30;font-size:clamp(21px,3vw,27px)}
+    .sp-community p{margin:0;color:#718076;font-size:12px}
+    .sp-community-actions{display:flex;gap:8px;flex-wrap:wrap}
+    .sp-community-actions button{margin:0}
+    .sp-community-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}
+    .sp-community-item{padding:14px;border:1px solid #e4e9e0;border-radius:16px;background:white;min-width:0}
+    .sp-community-item h3{margin:8px 0 5px;font-size:14px;color:#203d30}
+    .sp-community-item p{font-size:12px;line-height:1.9;white-space:pre-line;color:#637268}
+    .sp-community-meta{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:#879087;font-size:10px}
+    .sp-community-tag{padding:3px 8px;border-radius:99px;background:#edf4ec;color:#315b45}
+    .sp-community-item a{display:inline-block;margin-top:8px;color:#286044;font-size:11px;font-weight:bold}
+    .sp-community-empty{grid-column:1/-1;padding:22px;text-align:center;border:1px dashed #d8e0d5;border-radius:15px;color:#7b887e;font-size:12px;background:#fff}
+    .sp-community-form{margin-top:15px;padding:15px;border:1px solid #e3e9df;border-radius:16px;background:#fff}
+    .sp-community-form[hidden]{display:none}
+    .sp-community-form label{display:block;margin:8px 0 4px;color:#425c4c;font-size:12px}
+    .sp-community-form input,.sp-community-form select,.sp-community-form textarea{width:100%;padding:11px;border:1px solid #dce5dc;border-radius:11px;background:#fff;font:inherit;font-size:13px}
+    .sp-community-form textarea{min-height:105px;resize:vertical}
+    .sp-community-form .sp-community-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .sp-community-note{margin-top:10px!important;font-size:11px!important;line-height:1.9}
+    .sp-community-status{margin-top:10px!important;padding:9px 11px;border-radius:10px;background:#edf4ec;color:#315b45;min-height:0}
+    .sp-community-admin{margin:12px 0;padding:15px;border:1px solid #e5e8e1;border-radius:14px;background:#fff}
+    .sp-community-admin .actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+    .sp-community-admin button{border:0;border-radius:10px;padding:8px 12px;font:inherit;font-size:11px;cursor:pointer}
+    .sp-community-admin button:disabled{opacity:.5}
+    @media(max-width:560px){.sp-community-list{grid-template-columns:1fr}.sp-community-form .sp-community-grid{grid-template-columns:1fr}}
+  `;
+  document.head.appendChild(css);
+  root.insertAdjacentHTML("afterend", `
+    <section class="sp-community" id="communityReports" aria-labelledby="spCommunityTitle">
+      <div class="sp-community-head">
+        <div><span class="sp-community-kicker">CITIZEN NEWSROOM</span><h2 id="spCommunityTitle">صدای مردم بشرویه</h2><p>خبر، اطلاعیه یا مسئله‌ای در شهر دیدی؟ برای بررسی به تحریریه شهرپلاس بفرست.</p></div>
+        <div class="sp-community-actions">
+          <button class="btn" id="spCommunityOpenForm" type="button">＋ ارسال گزارش</button>
+          <button class="member-btn" id="spCommunityMine" type="button">گزارش‌های من</button>
+        </div>
+      </div>
+      <div class="sp-community-form" id="spCommunityFormWrap" hidden>
+        <form id="spCommunityForm">
+          <label for="spCommunityTitleInput">عنوان گزارش</label>
+          <input id="spCommunityTitleInput" maxlength="120" minlength="8" required placeholder="مثلاً قطعی آب در یکی از محله‌های بشرویه">
+          <div class="sp-community-grid">
+            <div><label for="spCommunityCategory">دسته‌بندی</label><select id="spCommunityCategory" required>
+              <option value="خبر محلی">خبر محلی</option><option value="اطلاعیه">اطلاعیه</option><option value="گزارش مردمی">گزارش مردمی</option><option value="مشکلات شهری">مشکلات شهری</option><option value="فرهنگ و رویداد">فرهنگ و رویداد</option><option value="هواشناسی و محیط‌زیست">هواشناسی و محیط‌زیست</option><option value="سایر">سایر</option>
+            </select></div>
+            <div><label for="spCommunityPhone">شماره تماس (اختیاری)</label><input id="spCommunityPhone" type="tel" inputmode="tel" maxlength="16" placeholder="برای پیگیری تحریریه"></div>
+          </div>
+          <label for="spCommunitySummary">شرح گزارش</label>
+          <textarea id="spCommunitySummary" minlength="20" maxlength="1800" required placeholder="چه اتفاقی افتاده؟ کجا و چه زمانی؟ لطفاً تا جای ممکن دقیق و بی‌طرفانه بنویس."></textarea>
+          <label for="spCommunitySource">لینک منبع یا اطلاعیه (اختیاری)</label>
+          <input id="spCommunitySource" type="url" maxlength="500" placeholder="https://...">
+          <button class="btn" id="spCommunitySubmit" type="submit">ارسال برای بررسی</button>
+          <p class="sp-community-note">گزارش شما ابتدا خصوصی و در انتظار بررسی می‌ماند. فقط پس از تأیید تحریریه منتشر می‌شود. از ارسال اطلاعات خصوصی، اتهام اثبات‌نشده یا تصویر و مشخصات افراد بدون رضایت خودداری کنید.</p>
+          <p class="sp-community-status" id="spCommunityFormStatus" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+      <div class="sp-community-list" id="spCommunityList"><div class="sp-community-empty">در حال دریافت گزارش‌های تأییدشده...</div></div>
+      <p class="sp-community-note" id="spCommunityFoot">گزارش‌های این بخش پس از بررسی منتشر می‌شوند؛ شهرپلاس جایگزین مراجع رسمی و امدادی نیست.</p>
+    </section>
+  `);
+
+  const byId = id => document.getElementById(id);
+  const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const digits = value => String(value || "").replace(/[۰-۹٠-٩]/g, c => "۰۱۲۳۴۵۶۷۸۹".indexOf(c) >= 0 ? String("۰۱۲۳۴۵۶۷۸۹".indexOf(c)) : String("٠١٢٣٤٥٦٧٨٩".indexOf(c)));
+  const dateText = value => new Date(value).toLocaleDateString("fa-IR",{timeZone:"Asia/Tehran"});
+  const statuses = {pending:"در انتظار بررسی",approved:"منتشرشده",rejected:"ردشده",archived:"بایگانی‌شده"};
+  let mineMode = false;
+
+  async function loadCommunityReports(own) {
+    const host = byId("spCommunityList");
+    host.innerHTML = '<div class="sp-community-empty">در حال دریافت گزارش‌ها...</div>';
+    let query = client.from("community_reports")
+      .select("id,title,summary,category,source_url,city,status,created_at,user_id")
+      .order("created_at",{ascending:false}).limit(own ? 30 : 6);
+    if (own) {
+      const {data:userData,error:userError} = await client.auth.getUser();
+      if (userError || !userData.user) {
+        host.innerHTML = '<div class="sp-community-empty">برای مشاهده گزارش‌های خودت وارد حساب شهرپلاس شو.</div>';
+        if (typeof window.openMemberAuth === "function") window.openMemberAuth();
+        return;
+      }
+      query = query.eq("user_id",userData.user.id);
+    } else {
+      query = query.eq("status","approved");
+    }
+    const {data,error} = await query;
+    if (error) {
+      console.error("Community reports load failed:",error);
+      host.innerHTML = '<div class="sp-community-empty">دریافت گزارش‌ها ممکن نشد. اتصال را بررسی و دوباره تلاش کن.</div>';
+      return;
+    }
+    if (!data || !data.length) {
+      host.innerHTML = '<div class="sp-community-empty">' + (own ? "هنوز گزارشی ثبت نکرده‌ای." : "هنوز گزارشی برای انتشار تأیید نشده است؛ اولین گزارش محلی را تو بفرست.") + '</div>';
+      return;
+    }
+    host.innerHTML = data.map(report => `
+      <article class="sp-community-item">
+        <div class="sp-community-meta"><span class="sp-community-tag">${escapeHtml(report.category)}</span><span>${escapeHtml(dateText(report.created_at))}</span></div>
+        <h3>${escapeHtml(report.title)}</h3>
+        <p>${escapeHtml(report.summary)}</p>
+        <div class="sp-community-meta"><span>${escapeHtml(report.city)}</span>${own ? "<strong>" + escapeHtml(statuses[report.status] || report.status) + "</strong>" : ""}</div>
+        ${report.source_url ? '<a href="' + escapeHtml(report.source_url) + '" target="_blank" rel="noopener noreferrer">مشاهده منبع گزارش ←</a>' : ""}
+      </article>
+    `).join("");
+  }
+
+  byId("spCommunityOpenForm").addEventListener("click",async () => {
+    const {data,error} = await client.auth.getUser();
+    if (error || !data.user) {
+      if (typeof window.openMemberAuth === "function") window.openMemberAuth();
+      byId("spCommunityFormStatus").textContent = "برای ارسال گزارش ابتدا وارد حساب شهروندی شو؛ سپس دوباره دکمه ارسال گزارش را بزن.";
+      return;
+    }
+    byId("spCommunityFormWrap").hidden = !byId("spCommunityFormWrap").hidden;
+    if (!byId("spCommunityFormWrap").hidden) byId("spCommunityTitleInput").focus();
+  });
+
+  byId("spCommunityMine").addEventListener("click",async () => {
+    mineMode = !mineMode;
+    byId("spCommunityMine").textContent = mineMode ? "گزارش‌های منتشرشده" : "گزارش‌های من";
+    byId("spCommunityTitle").textContent = mineMode ? "پیگیری گزارش‌های من" : "صدای مردم بشرویه";
+    await loadCommunityReports(mineMode);
+  });
+
+  byId("spCommunityForm").addEventListener("submit",async event => {
+    event.preventDefault();
+    const button = byId("spCommunitySubmit");
+    const status = byId("spCommunityFormStatus");
+    const {data:userData,error:userError} = await client.auth.getUser();
+    if (userError || !userData.user) {
+      status.textContent = "نشست حساب کاربری پیدا نشد؛ دوباره وارد شو.";
+      if (typeof window.openMemberAuth === "function") window.openMemberAuth();
+      return;
+    }
+    const title = byId("spCommunityTitleInput").value.trim();
+    const summary = byId("spCommunitySummary").value.trim();
+    const rawUrl = byId("spCommunitySource").value.trim();
+    const phone = digits(byId("spCommunityPhone").value).replace(/[\s()-]/g,"");
+    let sourceUrl = null;
+    if (rawUrl) {
+      try {
+        const parsed = new URL(rawUrl);
+        if (!["http:","https:"].includes(parsed.protocol)) throw new Error("bad protocol");
+        sourceUrl = parsed.href;
+      } catch (_) {
+        status.textContent = "لینک منبع معتبر نیست؛ باید با https:// یا http:// شروع شود.";
+        return;
+      }
+    }
+    if (phone && !/^\+?[0-9]{10,15}$/.test(phone)) {
+      status.textContent = "شماره تماس را با ۱۰ تا ۱۵ رقم وارد کن.";
+      return;
+    }
+    button.disabled = true;
+    status.textContent = "در حال ارسال امن گزارش...";
+    const {error} = await client.from("community_reports").insert({
+      user_id:userData.user.id,
+      title,
+      summary,
+      category:byId("spCommunityCategory").value,
+      source_url:sourceUrl,
+      contact_phone:phone || null,
+      city:"بشرویه",
+      status:"pending"
+    });
+    button.disabled = false;
+    if (error) {
+      console.error("Community report submission failed:",error);
+      status.textContent = "ارسال انجام نشد. اطلاعات را بررسی کن و دوباره تلاش کن.";
+      return;
+    }
+    byId("spCommunityForm").reset();
+    status.textContent = "گزارش ثبت شد و در انتظار بررسی تحریریه است. از بخش «گزارش‌های من» می‌توانی وضعیتش را ببینی.";
+    mineMode = true;
+    byId("spCommunityMine").textContent = "گزارش‌های منتشرشده";
+    byId("spCommunityTitle").textContent = "پیگیری گزارش‌های من";
+    await loadCommunityReports(true);
+  });
+
+  // Add an unobtrusive shortcut to the daily hub.
+  const dailyGrid = document.querySelector(".daily-hub-grid");
+  if (dailyGrid && !document.getElementById("spCommunityShortcut")) {
+    const link = document.createElement("a");
+    link.id = "spCommunityShortcut";
+    link.className = "daily-hub-card";
+    link.href = "#communityReports";
+    link.innerHTML = '<span class="daily-hub-icon" aria-hidden="true">✎</span><span><strong>صدای مردم</strong><span>ارسال خبر و گزارش محلی</span></span>';
+    dailyGrid.appendChild(link);
+  }
+
+  // Admin-only moderation tab; publishing remains explicit.
+  const adminTabs = document.querySelector(".tabs");
+  if (adminTabs && !document.getElementById("spCommunityAdminTab")) {
+    const tab = document.createElement("button");
+    tab.id = "spCommunityAdminTab";
+    tab.className = "tab";
+    tab.type = "button";
+    tab.textContent = "گزارش‌های مردمی";
+    tab.addEventListener("click",() => window.showAdminTab("communityReports",tab));
+    adminTabs.appendChild(tab);
+  }
+
+  async function renderCommunityAdmin() {
+    const host = byId("adminContent");
+    host.innerHTML = '<div class="empty">در حال دریافت گزارش‌های مردمی...</div>';
+    const {data,error} = await client.from("community_reports")
+      .select("id,user_id,title,summary,category,source_url,contact_phone,city,status,created_at")
+      .order("created_at",{ascending:false}).limit(100);
+    if (error) {
+      console.error("Community moderation load failed:",error);
+      host.innerHTML = '<div class="empty">دریافت گزارش‌ها ناموفق بود؛ دسترسی مدیر و اتصال را بررسی کن.</div>';
+      return;
+    }
+    if (!data || !data.length) {
+      host.innerHTML = '<div class="empty">هنوز گزارشی ارسال نشده است.</div>';
+      return;
+    }
+    host.innerHTML = data.map(report => `
+      <article class="sp-community-admin">
+        <div class="sp-community-meta"><span class="sp-community-tag">${escapeHtml(report.category)}</span><strong>${escapeHtml(statuses[report.status] || report.status)}</strong><span>${escapeHtml(dateText(report.created_at))}</span></div>
+        <h3>${escapeHtml(report.title)}</h3><p>${escapeHtml(report.summary)}</p>
+        <p>شهر: ${escapeHtml(report.city)} · تماس پیگیری: ${escapeHtml(report.contact_phone || "ثبت نشده")}</p>
+        ${report.source_url ? '<p><a href="' + escapeHtml(report.source_url) + '" target="_blank" rel="noopener noreferrer">بازکردن منبع گزارش</a></p>' : ""}
+        <div class="actions">
+          ${report.status !== "approved" ? '<button class="approve" data-sp-community-id="' + escapeHtml(report.id) + '" data-sp-community-status="approved">تأیید و انتشار</button>' : ""}
+          ${report.status !== "rejected" ? '<button class="reject" data-sp-community-id="' + escapeHtml(report.id) + '" data-sp-community-status="rejected">رد گزارش</button>' : ""}
+          ${report.status !== "archived" ? '<button data-sp-community-id="' + escapeHtml(report.id) + '" data-sp-community-status="archived">بایگانی</button>' : ""}
+        </div>
+      </article>
+    `).join("");
+  }
+
+  const baseShowAdminTab = window.showAdminTab;
+  if (typeof baseShowAdminTab === "function") {
+    window.showAdminTab = function(tab,button) {
+      if (tab !== "communityReports") return baseShowAdminTab.apply(this,arguments);
+      document.querySelectorAll(".tab").forEach(item => item.classList.remove("active"));
+      if (button) button.classList.add("active");
+      renderCommunityAdmin();
+    };
+  }
+
+  byId("adminContent").addEventListener("click",async event => {
+    const button = event.target.closest("[data-sp-community-id]");
+    if (!button) return;
+    const id = button.dataset.spCommunityId;
+    const status = button.dataset.spCommunityStatus;
+    if (!id || !["approved","rejected","archived"].includes(status)) return;
+    const prompt = status === "approved" ? "این گزارش پس از بررسی منتشر شود؟" : status === "rejected" ? "این گزارش رد شود؟" : "این گزارش بایگانی شود؟";
+    if (!confirm(prompt)) return;
+    button.disabled = true;
+    const {data:userData,error:userError} = await client.auth.getUser();
+    if (userError || !userData.user) {
+      button.disabled = false;
+      alert("نشست مدیر معتبر نیست؛ دوباره وارد پنل مدیریت شو.");
+      return;
+    }
+    const {error} = await client.from("community_reports").update({
+      status,
+      reviewed_at:new Date().toISOString(),
+      reviewed_by:userData.user.id
+    }).eq("id",id);
+    if (error) {
+      console.error("Community moderation update failed:",error);
+      button.disabled = false;
+      alert("تغییر وضعیت انجام نشد. مجوز مدیر و اتصال را بررسی کن.");
+      return;
+    }
+    await renderCommunityAdmin();
+    if (status === "approved" && !mineMode) await loadCommunityReports(false);
+  });
+
+  loadCommunityReports(false);
+})();
