@@ -815,7 +815,7 @@ function renderStores() {
     return !searchGroups.length || searchGroups.every(group=>group.some(term=>searchable.includes(normalizeHomeText(term))));
   };
   const allHomeBusinesses = allStores.filter(store => ["home","online"].includes(store.business_type || "physical"));
-  const homeCategoryNames = [...new Set([...allStores.map(store=>store.category),...allProducts.map(product=>product.category)].filter(Boolean))]
+  const homeCategoryNames = [...new Set([...allStores.map(store=>store.category),...allProducts.map(product=>product.category),...allAds.map(ad=>ad.category)].filter(Boolean))]
     .sort((a,b)=>a.localeCompare(b,"fa"));
   const homeCategories = ["همه",...homeCategoryNames];
   $("homeBusinessFilters").innerHTML = homeCategories.map(name =>
