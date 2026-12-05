@@ -625,7 +625,7 @@
     communityPhotoPreviewUrl = null;
     byId("spCommunityPhotoPreview").hidden = true;
     byId("spCommunityPhotoPreview").removeAttribute("src");
-    status.textContent = "گزارش ثبت شد و در انتظار بررسی تحریریه است." + photoWarning + " از بخش «گزارش‌های من» می‌توانی وضعیتش را ببینی."
+    status.textContent = "گزارش ثبت شد و در انتظار بررسی تحریریه است." + photoWarning + " از بخش «گزارش‌های من» می‌توانی وضعیتش را ببینی.";
     mineMode = true;
     byId("spCommunityMine").textContent = "گزارش‌های منتشرشده";
     byId("spCommunityTitle").textContent = "پیگیری گزارش‌های من";
