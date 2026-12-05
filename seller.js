@@ -636,6 +636,19 @@
     panel.appendChild(storefrontCard);
     sellerText("h3", "لینک اختصاصی ویترین شما", storefrontCard);
     sellerText("p", "این لینک را در بیو، استوری، پیام‌رسان‌ها و آگهی‌ها قرار دهید تا مشتری مستقیم وارد صفحه کسب‌وکار شما در شهرپلاس شود.", storefrontCard);
+    sellerText("p", "آگهی‌های فروش و خدماتی که با همین حساب ثبت کنید، پس از تأیید مدیریت به‌صورت خودکار در این ویترین هم نمایش داده می‌شوند.", storefrontCard);
+    const addStoreItem = sellerText("button", "＋ ثبت محصول یا خدمت در ویترین", storefrontCard);
+    addStoreItem.className = "btn";
+    addStoreItem.type = "button";
+    addStoreItem.addEventListener("click", function () {
+      const publicSite = $("publicSite");
+      if (publicSite) publicSite.style.display = "block";
+      panel.style.display = "none";
+      const market = document.getElementById("localMarketplace");
+      const create = document.getElementById("spCreateAd");
+      if (market) market.scrollIntoView({behavior:"smooth",block:"start"});
+      if (create) create.click();
+    });
     const storefrontUrl = new URL(window.location.pathname, window.location.origin);
     storefrontUrl.hash = "business-" + store.id;
     const storefrontLink = document.createElement("input");
