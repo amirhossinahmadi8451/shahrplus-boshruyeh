@@ -14,7 +14,7 @@ export async function onRequestGet(){
       read("public_stores?select=id&limit=5000"),
       read("marketplace_ads?status=eq.approved&expires_at=gt."+encodeURIComponent(new Date().toISOString())+"&select=id,updated_at&order=updated_at.desc&limit=5000")
     ]);
-    const urls=[SITE+"/"];
+    const urls=[SITE+"/",SITE+"/kasbokar-hanegi"];
     for(const s of stores) urls.push(SITE+"/kasbokar/"+encodeURIComponent(s.id));
     for(const a of ads) urls.push(SITE+"/agahi/"+encodeURIComponent(a.id));
     const body='<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+
