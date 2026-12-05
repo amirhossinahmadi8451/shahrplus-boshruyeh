@@ -1181,6 +1181,11 @@ window.addEventListener("hashchange", openBusinessFromHash);
 
 $("communityReportForm").addEventListener("submit", submitCommunityReport);
 
+$("homeBusinessList").addEventListener("click", event => {
+  const target = event.target.closest("[data-store-id]");
+  if (target) showStore(target.dataset.storeId);
+});
+
 $("storeList").addEventListener("click", event => {
   const target = event.target.closest("[data-store-id]");
   if (target) showStore(target.dataset.storeId);
