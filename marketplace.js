@@ -9,7 +9,11 @@
   .sp-market p{color:#77847d;font-size:13px;margin:0}
   .sp-market-actions{display:flex;gap:8px;flex-wrap:wrap}
   .sp-market .btn{margin:0;white-space:nowrap}
-  .sp-market-tools{display:grid;grid-template-columns:1fr 190px;gap:9px;margin:16px 0 12px}
+  .sp-market-tools{display:grid;grid-template-columns:minmax(0,1fr) 190px 160px;gap:9px;margin:16px 0 12px}
+  .sp-market-quick{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:0 0 8px}
+  .sp-market-quick-label{font-size:10px;color:#829087}
+  .sp-market-quick button{border:1px solid #e5e5dc;border-radius:99px;background:#f8f8f3;color:#45604f;padding:6px 11px;font:inherit;font-size:11px;cursor:pointer}
+  .sp-market-quick button:hover{border-color:#c9b47f;background:#f6f1e4}
   .sp-market .field{width:100%;margin:0;background:#fff}
   .sp-market-filters{display:flex;gap:7px;overflow:auto;padding:4px 0 13px}
   .sp-market-filter{white-space:nowrap;border:1px solid #e5e5dc;border-radius:99px;background:#fff;padding:7px 13px;color:#385344;font:inherit;font-size:12px;cursor:pointer}
@@ -62,7 +66,9 @@
         <select class="field" id="spAdCategory" aria-label="دسته‌بندی آگهی">
           <option value="">همه دسته‌ها</option><option>وسایل خانه</option><option>موبایل و دیجیتال</option><option>خودرو و قطعات</option><option>املاک</option><option>کار و استخدام</option><option>خدمات فنی</option><option>غذا و محصولات خانگی</option><option>پوشاک</option><option>آموزش</option><option>سایر</option>
         </select>
+        <select class="field" id="spAdSort" aria-label="مرتب‌سازی آگهی‌ها"><option value="newest">جدیدترین</option><option value="price-low">ارزان‌ترین</option><option value="price-high">گران‌ترین</option></select>
       </div>
+      <div class="sp-market-quick" aria-label="جست‌وجوهای سریع"><span class="sp-market-quick-label">جست‌وجوی سریع:</span><button type="button" data-sp-query="تعمیر کولر">تعمیر کولر</button><button type="button" data-sp-query="محصولات خانگی">محصولات خانگی</button><button type="button" data-sp-query="اجاره خانه">اجاره خانه</button><button type="button" data-sp-query="استخدام">استخدام</button></div>
       <div class="sp-market-filters" id="spAdTypeFilters">
         <button class="sp-market-filter active" data-kind="">همه آگهی‌ها</button>
         <button class="sp-market-filter" data-kind="sell">برای فروش</button>
@@ -118,12 +124,27 @@
   function money(value) {
     return value === null || value === "" || value === undefined ? "توافقی" : Number(value).toLocaleString("fa-IR") + " تومان";
   }
+  function normalizeSearch(value) {
+    return String(value || "").toLocaleLowerCase("fa-IR")
+      .replace(/[يى]/g,"ی").replace(/ك/g,"ک").replace(/[\u064B-\u065F\u0670]/g,"")
+      .replace(/[\u200c\u200f\u200e]/g," ").replace(/\s+/g," ").trim();
+  }
   function renderAds() {
-    const q = $id("spAdSearch").value.trim().toLowerCase();
+    const q = normalizeSearch($id("spAdSearch").value);
+    const terms = q.split(" ").filter(Boolean);
     const category = $id("spAdCategory").value;
     const shown = ads.filter(ad => {
-      const matchText = !q || [ad.title,ad.description,ad.category].some(v => String(v || "").toLowerCase().includes(q));
+      const searchable = normalizeSearch([ad.title,ad.description,ad.category,ad.city].join(" "));
+      const matchText = !terms.length || terms.every(term => searchable.includes(term));
       return matchText && (!category || ad.category === category) && (!activeKind || ad.ad_type === activeKind);
+    }).sort((a,b) => {
+      const mode = $id("spAdSort").value;
+      if (mode === "price-low" || mode === "price-high") {
+        const ap = a.price_toman == null ? Number.POSITIVE_INFINITY : Number(a.price_toman);
+        const bp = b.price_toman == null ? Number.POSITIVE_INFINITY : Number(b.price_toman);
+        if (ap !== bp) return mode === "price-low" ? ap-bp : bp-ap;
+      }
+      return new Date(b.created_at)-new Date(a.created_at);
     });
     $id("spAdList").innerHTML = shown.length ? shown.map(ad => {
       const phone = phoneHref(ad.contact_phone);
@@ -244,6 +265,14 @@
   $id("spAdModal").addEventListener("click",e => { if (e.target === $id("spAdModal")) closeAdModal(); });
   $id("spAdSearch").addEventListener("input",renderAds);
   $id("spAdCategory").addEventListener("change",renderAds);
+  $id("spAdSort").addEventListener("change",renderAds);
+  document.querySelector(".sp-market-quick").addEventListener("click",event => {
+    const button = event.target.closest("[data-sp-query]");
+    if (!button) return;
+    $id("spAdSearch").value = button.dataset.spQuery;
+    $id("spAdSearch").focus();
+    renderAds();
+  });
   $id("spAdTypeFilters").addEventListener("click",e => {
     const button = e.target.closest("[data-kind]");
     if (!button) return;
