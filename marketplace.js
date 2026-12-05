@@ -112,17 +112,21 @@
   let editingAdId = null;
   let pendingAfterLogin = null;
 
-  // Preserve the citizen's intended action across the sign-in modal.
-  // Clear the intent before scheduling it so repeated auth events cannot replay it.
-  client.auth.onAuthStateChange((event, session) => {
-    if (event !== "SIGNED_IN" || !session?.user || !pendingAfterLogin) return;
+  // Called by the member sign-in flow only after its account panel is ready.
+  // Return the citizen to the marketplace, then resume the exact action requested.
+  window.__shahrplusResumeMarketplaceAction = async function () {
+    if (!pendingAfterLogin) return;
     const action = pendingAfterLogin;
     pendingAfterLogin = null;
-    window.setTimeout(() => {
-      if (action === "myAds") loadAds(true);
-      if (action === "createAd") openAdModal();
-    }, 0);
-  });
+    const publicSite = document.getElementById("publicSite");
+    const memberPanel = document.getElementById("memberPanel");
+    const sellerPanel = document.getElementById("sellerPanel");
+    if (publicSite) publicSite.style.display = "block";
+    if (memberPanel) memberPanel.style.display = "none";
+    if (sellerPanel) sellerPanel.style.display = "none";
+    if (action === "myAds") await loadAds(true);
+    if (action === "createAd") await openAdModal();
+  };
 
   function digits(value) {
     return String(value || "").replace(/[۰-۹٠-٩]/g, d => {
