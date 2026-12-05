@@ -276,6 +276,13 @@ footer strong{color:#f0d9a7;font-size:17px}
 .home-business-filter{white-space:nowrap;border:1px solid #e3e7dc;border-radius:99px;background:#fff;color:#405a4b;padding:7px 12px;font:inherit;font-size:11px;cursor:pointer}
 .home-business-filter.active{background:var(--sp-forest);border-color:var(--sp-forest);color:#fff}
 .home-business-count{margin:0;font-size:11px;color:#7b887f}
+.home-result-tabs{display:flex;gap:8px;overflow-x:auto;padding:2px 0 7px;scrollbar-width:thin}
+.home-result-tab{flex:0 0 auto;border:1px solid #e2e6dc;border-radius:999px;background:#fff;color:#42584b;padding:9px 13px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;transition:background .18s,border-color .18s}
+.home-result-tab.active{background:var(--sp-forest);border-color:var(--sp-forest);color:#fff}
+.home-result-tab:focus-visible,.home-business-filter:focus-visible{outline:3px solid #c7a96b;outline-offset:2px}
+.home-result-section-title{grid-column:1/-1;display:flex;align-items:center;gap:9px;margin:13px 0 0;color:var(--sp-forest);font-size:14px;font-weight:800}
+.home-result-section-title:after{content:"";height:1px;flex:1;background:#e5e4d8}
+.home-result-section-title small{font-size:11px;color:#8a9189;font-weight:500}
 .home-business-list{grid-template-columns:repeat(3,minmax(0,1fr))}
 .home-business-card{border-color:#e8e1cf;background:#fff}
 .home-product-card{background:linear-gradient(160deg,#fffefa,#f6f4ec);border-color:#e7dfc9}
@@ -496,6 +503,7 @@ footer strong{color:#f0d9a7;font-size:17px}
       <input class="search home-business-search" id="homeBusinessSearch" type="search" placeholder="مثلاً کیک تولد، تعمیر کولر، خیاطی، اجاره خانه...">
       <div class="home-business-filters" id="homeBusinessFilters" aria-label="دسته‌بندی محصولات و خدمات"></div>
       <p class="home-business-count" id="homeBusinessCount" aria-live="polite">در حال دریافت محصولات و کسب‌وکارها...</p>
+      <div class="home-result-tabs" id="homeResultTabs" role="group" aria-label="نوع نتایج"></div>
     </div>
     <div class="stores home-business-list" id="homeBusinessList"><div class="empty">در حال آماده‌سازی ویترین محلی...</div></div>
   </section>
@@ -700,6 +708,7 @@ let adminPayments = [];
 let adminReports = [];
 let activeCategory = "همه";
 let activeHomeBusinessCategory = "همه";
+let activeHomeResultType = "all";
 let adminUser = null;
 let currentMemberUser = null;let memberAuthMode = "login";
 let currentAdminTab = "stores";
@@ -913,13 +922,20 @@ function renderStores() {
   }).join("");
   const productMarkup = matchedProducts.map(productCard).join("");
   const businessMarkup = homeBusinesses.map(store => card(store,["home","online"].includes(store.business_type || "physical"))).join("");
-  const totalMatches = matchedProducts.length + homeBusinesses.length + matchedAds.length;
-  $("homeBusinessCount").textContent = totalMatches
-    ? totalMatches.toLocaleString("fa-IR")+" نتیجه مرتبط · "+matchedProducts.length.toLocaleString("fa-IR")+" محصول و خدمت · "+homeBusinesses.length.toLocaleString("fa-IR")+" کسب‌وکار · "+matchedAds.length.toLocaleString("fa-IR")+" آگهی"
+  const resultCounts = {all:matchedProducts.length+homeBusinesses.length+matchedAds.length,products:matchedProducts.length,businesses:homeBusinesses.length,ads:matchedAds.length};
+  const resultTabs = [{id:"all",label:"همه"},{id:"products",label:"محصولات و خدمات"},{id:"businesses",label:"کسب‌وکارها"},{id:"ads",label:"نیازمندی‌ها"}];
+  $("homeResultTabs").innerHTML = resultTabs.map(tab=>'<button type="button" class="home-result-tab '+(activeHomeResultType===tab.id?"active":"")+'" data-result-type="'+tab.id+'" aria-pressed="'+(activeHomeResultType===tab.id)+'">'+tab.label+' <span>'+resultCounts[tab.id].toLocaleString("fa-IR")+'</span></button>').join("");
+  const visibleProducts = activeHomeResultType==="all"||activeHomeResultType==="products";
+  const visibleBusinesses = activeHomeResultType==="all"||activeHomeResultType==="businesses";
+  const visibleAds = activeHomeResultType==="all"||activeHomeResultType==="ads";
+  const totalMatches = activeHomeResultType==="all" ? resultCounts.all : resultCounts[activeHomeResultType];
+  $("homeBusinessCount").textContent = resultCounts.all
+    ? resultCounts.all.toLocaleString("fa-IR")+" نتیجه مرتبط پیدا شد؛ برای محدودکردن نمایش، نوع موردنظر را انتخاب کن."
     : homeQuery ? "نتیجه‌ای پیدا نشد؛ عبارت کوتاه‌تر یا دسته‌بندی دیگری را امتحان کن." : "هنوز محصول یا کسب‌وکار تأییدشده‌ای برای نمایش وجود ندارد.";
+  const groupedMarkup = (visibleProducts ? '<h3 class="home-result-section-title">محصولات و خدمات <small>'+matchedProducts.length.toLocaleString("fa-IR")+'</small></h3>'+productMarkup : "") + (visibleBusinesses ? '<h3 class="home-result-section-title">کسب‌وکارهای محلی <small>'+homeBusinesses.length.toLocaleString("fa-IR")+'</small></h3>'+businessMarkup : "") + (visibleAds ? '<h3 class="home-result-section-title">نیازمندی‌های بشرویه <small>'+matchedAds.length.toLocaleString("fa-IR")+'</small></h3>'+adMarkup : "");
   $("homeBusinessList").innerHTML = totalMatches
-    ? productMarkup + businessMarkup + adMarkup
-    : '<div class="empty">'+(homeQuery ? "موردی با این مشخصات پیدا نشد؛ جست‌وجو را پاک کن یا دسته دیگری را ببین." : "هنوز محصول یا کسب‌وکار تأییدشده‌ای منتشر نشده؛ اولین نفر باش و کسب‌وکارت را معرفی کن.")+'</div>';
+    ? groupedMarkup
+    : '<div class="empty">'+(resultCounts.all ? "در این گروه هنوز نتیجه‌ای نیست؛ گروه دیگری را انتخاب کن." : homeQuery ? "موردی با این مشخصات پیدا نشد؛ جست‌وجو را پاک کن یا دسته دیگری را ببین." : "هنوز محصول یا کسب‌وکار تأییدشده‌ای منتشر نشده؛ اولین نفر باش و کسب‌وکارت را معرفی کن.")+'</div>';
   $("storeList").innerHTML = physicalStores.length ? physicalStores.map(store => card(store,false)).join("") : '<div class="empty">برای این دسته‌بندی فروشگاه حضوری‌ای پیدا نشد.</div>';
 }
 
@@ -1203,6 +1219,12 @@ async function loadPublicData() {
 
 $("search").addEventListener("input",renderStores);
 $("homeBusinessSearch").addEventListener("input",renderStores);
+$("homeResultTabs").addEventListener("click",event=>{
+  const button=event.target.closest("[data-result-type]");
+  if(!button) return;
+  activeHomeResultType=button.dataset.resultType || "all";
+  renderStores();
+});
 $("homeBusinessFilters").addEventListener("click",event=>{
   const button=event.target.closest("[data-home-category]");
   if(!button) return;
