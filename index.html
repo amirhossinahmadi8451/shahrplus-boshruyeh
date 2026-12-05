@@ -805,7 +805,7 @@ header,.hero,main,footer{
     <label for="paymentDate">تاریخ واریز</label>
     <input class="field" id="paymentDate" type="date">
     <label for="paymentReceipt">تصویر یا فایل رسید پرداخت (حداکثر ۵ مگابایت)</label>
-    <input class="field" id="paymentReceipt" type="file" accept="image/*,application/pdf">
+    <input class="field" id="paymentReceipt" type="file" accept="image/jpeg,image/png,image/webp,application/pdf">
     <p class="muted">بارگذاری رسید اختیاری است. فایل در فضای خصوصی ذخیره می‌شود و فقط شما و مدیر به آن دسترسی دارید.</p>
     <button class="btn" id="paymentSubmit" style="width:100%" onclick="submitMembershipPayment()">ثبت درخواست عضویت</button>
     <div id="paymentStatus" class="data-status" aria-live="polite"></div>
@@ -1841,7 +1841,7 @@ async function submitMembershipPayment() {
     showMessage("paymentStatus","حجم فایل رسید نباید بیشتر از ۵ مگابایت باشد.",true);
     return;
   }
-  if (receiptFile && !(receiptFile.type.startsWith("image/") || receiptFile.type === "application/pdf")) {
+  if (receiptFile && !["image/jpeg","image/png","image/webp","application/pdf"].includes(receiptFile.type)) {
     showMessage("paymentStatus","فقط تصویر یا فایل PDF قابل بارگذاری است.",true);
     return;
   }
