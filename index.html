@@ -810,10 +810,38 @@ function renderStores() {
   };
   const queryTerms = homeQuery.split(" ").filter(term=>term && !stopWords.has(term));
   const searchGroups = queryTerms.map(term=>synonyms[term] || [term]);
-  const matchesSearch = text => {
-    const searchable = normalizeHomeText(text);
-    return !searchGroups.length || searchGroups.every(group=>group.some(term=>searchable.includes(normalizeHomeText(term))));
+  const levenshteinDistance = (a,b) => {
+    if (Math.abs(a.length-b.length)>1) return 2;
+    let previous = Array.from({length:b.length+1},(_,i)=>i);
+    for(let i=1;i<=a.length;i++){
+      const current=[i];
+      for(let j=1;j<=b.length;j++) current[j]=Math.min(current[j-1]+1,previous[j]+1,previous[j-1]+(a[i-1]===b[j-1]?0:1));
+      previous=current;
+    }
+    return previous[b.length];
   };
+  const searchScore = text => {
+    if(!searchGroups.length) return 1;
+    const searchable=normalizeHomeText(text);
+    const words=searchable.split(" ").filter(Boolean);
+    let total=0;
+    for(const group of searchGroups){
+      let best=0;
+      for(const rawTerm of group){
+        const term=normalizeHomeText(rawTerm);
+        if(!term) continue;
+        if(searchable.includes(term)){best=Math.max(best,rawTerm===group[0]?1:0.88);continue;}
+        for(const word of words){
+          if(word.startsWith(term)||term.startsWith(word)) best=Math.max(best,0.78);
+          else if(term.length>=4&&word.length>=4&&levenshteinDistance(term,word)===1) best=Math.max(best,0.62);
+        }
+      }
+      if(best<0.6) return 0;
+      total+=best;
+    }
+    return total/searchGroups.length+(searchable.includes(homeQuery)?0.15:0);
+  };
+  const matchesSearch = text => !searchGroups.length || searchScore(text)>0;
   const allHomeBusinesses = allStores.filter(store => ["home","online"].includes(store.business_type || "physical"));
   const homeCategoryNames = [...new Set([...allStores.map(store=>store.category),...allProducts.map(product=>product.category),...allAds.map(ad=>ad.category)].filter(Boolean))]
     .sort((a,b)=>a.localeCompare(b,"fa"));
@@ -825,16 +853,19 @@ function renderStores() {
   const homeBusinesses = businessPool.filter(store => {
     const categoryMatch = activeHomeBusinessCategory === "همه" || store.category === activeHomeBusinessCategory;
     return categoryMatch && matchesSearch([store.name,store.category,store.description,store.city].join(" "));
-  });
+  }).sort((a,b)=>searchScore([b.name,b.category,b.description,b.city].join(" "))-searchScore([a.name,a.category,a.description,a.city].join(" ")));
   const matchedProducts = allProducts.filter(product => {
     const store = allStores.find(item=>item.id===product.store_id);
     const categoryMatch = activeHomeBusinessCategory === "همه" || product.category === activeHomeBusinessCategory || (store && store.category === activeHomeBusinessCategory);
     return categoryMatch && matchesSearch([product.name,product.description,product.category,store && store.name,store && store.category].join(" "));
+  }).sort((a,b)=>{
+    const storeA=allStores.find(item=>item.id===a.store_id),storeB=allStores.find(item=>item.id===b.store_id);
+    return searchScore([b.name,b.description,b.category,storeB&&storeB.name,storeB&&storeB.category].join(" "))-searchScore([a.name,a.description,a.category,storeA&&storeA.name,storeA&&storeA.category].join(" "));
   }).slice(0,36);
   const matchedAds = homeQuery ? allAds.filter(ad => {
     const categoryMatch = activeHomeBusinessCategory === "همه" || ad.category === activeHomeBusinessCategory;
     return categoryMatch && matchesSearch([ad.title,ad.description,ad.category,ad.city,ad.ad_type].join(" "));
-  }).slice(0,24) : [];
+  }).sort((a,b)=>searchScore([b.title,b.description,b.category,b.city,b.ad_type].join(" "))-searchScore([a.title,a.description,a.category,a.city,a.ad_type].join(" "))).slice(0,24) : [];
   const physicalStores = allStores.filter(store => !["home","online"].includes(store.business_type || "physical")).filter(matches);
 
   function card(store, homeMode) {
