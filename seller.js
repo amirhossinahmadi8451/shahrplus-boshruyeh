@@ -875,6 +875,140 @@
 
     ;
 
+    // Moderated catalog items for the public business storefront.
+    const productCard = document.createElement("section");
+    productCard.className = "notice";
+    panel.appendChild(productCard);
+    sellerText("h3", "محصولات و خدمات ویترین", productCard);
+    sellerText("p", "محصول را با عکس و قیمت ثبت کنید؛ پس از تأیید مدیریت در ویترین عمومی منتشر می‌شود.", productCard);
+    function productField(labelText, placeholder, type, maxLength) {
+      const label = sellerText("label", labelText, productCard);
+      label.style.cssText = "display:block;font-size:13px;font-weight:700;margin:10px 0 5px";
+      const field = document.createElement(type === "textarea" ? "textarea" : "input");
+      field.className = "field"; field.placeholder = placeholder || "";
+      if (type === "textarea") field.rows = 3; else field.type = type || "text";
+      if (maxLength) field.maxLength = maxLength;
+      productCard.appendChild(field); return field;
+    }
+    const productName = productField("نام محصول یا خدمت", "مثلاً کیک خانگی، پوشاک یا تعمیر کولر", "text", 100);
+    const productCategory = productField("دسته‌بندی (اختیاری)", "مثلاً خوراکی، پوشاک، خدمات", "text", 60);
+    const productDescription = productField("توضیحات کوتاه (اختیاری)", "ویژگی‌ها و شرایط سفارش", "textarea", 700);
+    const productPrice = productField("قیمت به تومان (اختیاری)", "خالی بماند یعنی قیمت توافقی", "number");
+    productPrice.min = "0"; productPrice.step = "1"; productPrice.inputMode = "numeric";
+    const productPriceLabel = productField("متن جایگزین قیمت (اختیاری)", "مثلاً برای قیمت روز پیام دهید", "text", 80);
+    sellerText("label", "عکس محصول (JPG، PNG یا WEBP؛ حداکثر ۵ مگابایت)", productCard).style.cssText = "display:block;font-size:12px;margin:10px 0 5px";
+    const productPhoto = document.createElement("input");
+    productPhoto.type = "file"; productPhoto.accept = "image/jpeg,image/png,image/webp"; productPhoto.className = "field";
+    productCard.appendChild(productPhoto);
+    const productSave = sellerText("button", "ثبت محصول برای بررسی", productCard);
+    productSave.type = "button"; productSave.className = "btn";
+    const productMessage = sellerText("div", "", productCard); productMessage.className = "data-status";
+    sellerText("h4", "محصولات ثبت‌شده شما", productCard).style.cssText = "margin:20px 0 8px;color:#234b37";
+    const productList = sellerText("div", "در حال دریافت محصولات...", productCard);
+    productList.style.cssText = "display:grid;gap:10px";
+
+    async function loadSellerProducts() {
+      productList.textContent = "در حال دریافت محصولات...";
+      const result = await client.from("store_products")
+        .select("id,name,description,category,price_toman,price_label,photo_path,status,is_active,created_at")
+        .eq("store_id", store.id).order("created_at", {ascending:false});
+      if (result.error) throw result.error;
+      productList.replaceChildren();
+      const items = result.data || [];
+      if (!items.length) { productList.textContent = "هنوز محصولی ثبت نکرده‌اید؛ اولین محصول را اضافه کنید."; return items; }
+      items.forEach(function(item) {
+        const card = document.createElement("article");
+        card.style.cssText = "border:1px solid #e6e9e1;border-radius:14px;padding:12px;background:#fff";
+        productList.appendChild(card);
+        if (item.photo_path) {
+          const img = document.createElement("img");
+          img.src = client.storage.from("store-photos").getPublicUrl(item.photo_path).data.publicUrl;
+          img.alt = item.name; img.loading = "lazy";
+          img.style.cssText = "width:100%;max-height:170px;object-fit:cover;border-radius:10px";
+          card.appendChild(img);
+        }
+        sellerText("strong", item.name, card).style.cssText = "display:block;margin-top:7px";
+        const price = item.price_toman !== null ? Number(item.price_toman).toLocaleString("fa-IR")+" تومان" : item.price_label || "قیمت توافقی";
+        sellerText("p", price+" · "+(item.category || "بدون دسته‌بندی"), card).className = "muted";
+        const state = item.status === "approved" ? (item.is_active ? "منتشرشده" : "متوقف‌شده") :
+          item.status === "pending" ? "در انتظار بررسی مدیریت" : item.status === "rejected" ? "ردشده" : "بایگانی‌شده";
+        sellerText("p", state, card).style.cssText = "font-size:12px;color:#6b796f";
+        if (item.status === "approved") {
+          const toggle = sellerText("button", item.is_active ? "توقف نمایش" : "نمایش دوباره", card);
+          toggle.type = "button"; toggle.className = "member-btn";
+          toggle.addEventListener("click", async function() {
+            toggle.disabled = true;
+            try {
+              const changed = await client.from("store_products").update({is_active:!item.is_active})
+                .eq("id",item.id).eq("store_id",store.id).select("id").maybeSingle();
+              if (changed.error || !changed.data) throw changed.error || new Error("not_updated");
+              productMessage.textContent = item.is_active ? "محصول از ویترین پنهان شد." : "محصول دوباره نمایش داده می‌شود.";
+              await loadSellerProducts();
+            } catch (_) { productMessage.textContent = "تغییر وضعیت انجام نشد؛ دوباره تلاش کنید."; toggle.disabled = false; }
+          });
+          const share = sellerText("button", "اشتراک‌گذاری", card);
+          share.type = "button"; share.className = "member-btn"; share.style.marginInlineStart = "7px";
+          share.addEventListener("click", async function() {
+            const url = new URL("/mahsool/"+encodeURIComponent(item.id),window.location.origin).href;
+            try {
+              if (navigator.share) await navigator.share({title:item.name,text:"مشاهده "+item.name+" در ویترین "+store.name+"، شهرپلاس",url});
+              else if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(url); productMessage.textContent = "لینک محصول کپی شد."; }
+              else window.prompt("لینک محصول را کپی کنید:",url);
+            } catch(error) { if(error && error.name!=="AbortError") window.prompt("لینک محصول:",url); }
+          });
+        } else if (item.status === "pending" || item.status === "rejected") {
+          const remove = sellerText("button","حذف محصول",card);
+          remove.type = "button"; remove.className = "member-btn"; remove.style.cssText = "margin-top:5px;color:#9a493e";
+          remove.addEventListener("click",async function() {
+            if(!confirm("این محصول حذف شود؟")) return;
+            remove.disabled = true;
+            try {
+              const deleted = await client.from("store_products").delete().eq("id",item.id).eq("store_id",store.id).select("id").maybeSingle();
+              if(deleted.error || !deleted.data) throw deleted.error || new Error("not_deleted");
+              if(item.photo_path) await client.storage.from("store-photos").remove([item.photo_path]);
+              productMessage.textContent = "محصول حذف شد."; await loadSellerProducts();
+            } catch(_) { productMessage.textContent = "حذف انجام نشد؛ وضعیت محصول را بررسی کنید."; remove.disabled = false; }
+          });
+        }
+      });
+      return items;
+    }
+
+    productSave.addEventListener("click",async function() {
+      const name=productName.value.trim(), description=productDescription.value.trim();
+      const category=productCategory.value.trim(), priceRaw=productPrice.value.trim();
+      const priceLabel=productPriceLabel.value.trim(), photo=productPhoto.files && productPhoto.files[0];
+      if(name.length<2){productMessage.textContent="نام محصول باید حداقل ۲ نویسه باشد.";return;}
+      if(priceRaw && (!/^\\d+$/.test(priceRaw) || !Number.isSafeInteger(Number(priceRaw)))){productMessage.textContent="قیمت را به‌صورت عدد صحیح تومان وارد کنید.";return;}
+      if(photo && (!["image/jpeg","image/png","image/webp"].includes(photo.type)||photo.size>5*1024*1024)){productMessage.textContent="عکس باید JPG یا PNG یا WEBP و حداکثر ۵ مگابایت باشد.";return;}
+      productSave.disabled=true; productMessage.textContent="در حال ثبت محصول...";
+      let photoPath=null;
+      try {
+        if(photo) {
+          const ext=photo.type==="image/png"?"png":photo.type==="image/webp"?"webp":"jpg";
+          const rid=crypto.randomUUID?crypto.randomUUID():(Date.now().toString(16)+"-"+Math.random().toString(16).slice(2));
+          photoPath=currentMemberUser.id+"/products/"+rid+"."+ext;
+          const uploaded=await client.storage.from("store-photos").upload(photoPath,photo,{cacheControl:"3600",upsert:false,contentType:photo.type});
+          if(uploaded.error) throw uploaded.error;
+        }
+        const saved=await client.from("store_products").insert({
+          store_id:store.id,owner_id:currentMemberUser.id,name,description:description||null,
+          category:category||null,price_toman:priceRaw?Number(priceRaw):null,
+          price_label:priceLabel||null,photo_path:photoPath,status:"pending"
+        }).select("id").single();
+        if(saved.error) throw saved.error;
+        productName.value="";productCategory.value="";productDescription.value="";
+        productPrice.value="";productPriceLabel.value="";productPhoto.value="";
+        productMessage.textContent="✓ محصول ثبت شد و پس از تأیید مدیریت در ویترین نمایش داده می‌شود.";
+        await loadSellerProducts();
+      } catch(error) {
+        console.error("Product submission failed:",error);
+        if(photoPath) { try{await client.storage.from("store-photos").remove([photoPath]);}catch(_){} }
+        productMessage.textContent="ثبت محصول انجام نشد؛ اتصال و دسترسی حساب را بررسی کنید.";
+      } finally { productSave.disabled=false; }
+    });
+    loadSellerProducts().catch(function(error){console.warn("Product catalog load failed:",error);productList.textContent="دریافت محصولات ممکن نشد؛ دوباره تلاش کنید.";});
+
     // Guided launch path for newly approved sellers.
     const launchCard = document.createElement("section");
     launchCard.className = "notice";
@@ -931,15 +1065,16 @@
       (store.phone || store.whatsapp_phone) && store.description);
     markLaunchStep(profileStep, profileComplete);
     try {
-      const listingCount = await client.from("marketplace_ads")
+      const listingCount = await client.from("store_products")
         .select("id", {count:"exact",head:true})
         .eq("store_id", store.id)
-        .eq("status", "approved");
+        .eq("status", "approved")
+        .eq("is_active", true);
       if (listingCount.error) throw listingCount.error;
       const publishedCount = Number(listingCount.count || 0);
       markLaunchStep(productStep, publishedCount > 0);
       launchProgress.textContent = publishedCount > 0
-        ? "عالی! " + publishedCount.toLocaleString("fa-IR") + " آگهی تأییدشده در ویترین شما منتشر شده است."
+        ? "عالی! " + publishedCount.toLocaleString("fa-IR") + " محصول یا خدمت تأییدشده در ویترین شما منتشر شده است."
         : "هنوز محصول یا خدمت تأییدشده‌ای در ویترین ندارید؛ قدم دوم را انجام دهید.";
     } catch (error) {
       console.warn("Seller launch checklist could not load listings:", error);
