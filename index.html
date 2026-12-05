@@ -430,6 +430,33 @@ footer strong{color:#f0d9a7;font-size:17px}
     <div class="daily-hub-foot"><span><strong>شهرپلاس؛ نبض زندگی محلی</strong>، هر روز در دسترس تو</span><span>محتوای تازه و تأییدشده، نه خبرسازی</span></div>
   </section>
 
+  <section class="notice" id="sendCommunityReport">
+    <h3>خبر یا مسئله‌ای از بشرویه داری؟</h3>
+    <p>گزارش، اطلاعیه یا موضوعی را که فکر می‌کنی همشهری‌ها باید بدانند برای تحریریه شهرپلاس بفرست. موارد پس از بررسی مدیر منتشر می‌شوند.</p>
+    <form id="communityReportForm">
+      <label for="communityReportTitle">عنوان گزارش</label>
+      <input class="field" id="communityReportTitle" name="title" minlength="8" maxlength="120" required placeholder="مثلاً پیگیری قطعی آب در یک محله">
+      <label for="communityReportCategory">دسته‌بندی</label>
+      <select class="field" id="communityReportCategory" name="category" required>
+        <option value="خبر محلی">خبر محلی</option>
+        <option value="اطلاعیه">اطلاعیه</option>
+        <option value="گزارش مردمی">گزارش مردمی</option>
+        <option value="مشکلات شهری">مشکلات شهری</option>
+        <option value="فرهنگ و رویداد">فرهنگ و رویداد</option>
+        <option value="هواشناسی و محیط‌زیست">هواشناسی و محیط‌زیست</option>
+        <option value="سایر">سایر</option>
+      </select>
+      <label for="communityReportSummary">شرح گزارش (حداقل ۲۰ نویسه)</label>
+      <textarea class="field" id="communityReportSummary" name="summary" minlength="20" maxlength="1800" rows="4" required placeholder="چه اتفاقی افتاده؟ کجا و چه زمانی؟ توضیحات دقیق و بی‌طرفانه بنویس."></textarea>
+      <label for="communityReportSource">لینک منبع یا مدرک (اختیاری)</label>
+      <input class="field" id="communityReportSource" name="source_url" type="url" maxlength="500" placeholder="https://...">
+      <label for="communityReportPhone">شماره تماس برای پیگیری (اختیاری)</label>
+      <input class="field" id="communityReportPhone" name="contact_phone" inputmode="tel" maxlength="16" placeholder="09xxxxxxxxx">
+      <button class="btn" type="submit">ارسال برای بررسی تحریریه</button>
+      <div class="data-status" id="communityReportStatus" aria-live="polite">گزارش پس از تأیید مدیر منتشر می‌شود.</div>
+    </form>
+  </section>
+
   <section class="local-news" id="localNews">
     <div class="news-head">
       <div><span class="news-kicker">BOSHRUYEH LOCAL DESK</span><h2>خبرها و اطلاعیه‌های محلی</h2><p>چکیده خبرهای تازه شهرستان با تاریخ، توضیح و مسیر پیگیری منبع</p></div>
@@ -1061,6 +1088,8 @@ $("filters").addEventListener("click", event => {
 
 window.addEventListener("hashchange", openBusinessFromHash);
 
+$("communityReportForm").addEventListener("submit", submitCommunityReport);
+
 $("storeList").addEventListener("click", event => {
   const target = event.target.closest("[data-store-id]");
   if (target) showStore(target.dataset.storeId);
@@ -1629,6 +1658,57 @@ function showAdminTab(tab,button) {
         <span class="discount">تأییدشده</span>
       </div>
     `).join("") : '<div class="empty">هنوز فروشگاه تأییدشده‌ای وجود ندارد.</div>';
+  }
+}
+
+async function submitCommunityReport(event) {
+  event.preventDefault();
+  const statusEl = $("communityReportStatus");
+  if (!currentMemberUser) {
+    showMessage("communityReportStatus","برای ارسال گزارش ابتدا وارد حساب شهروندی شو.",true);
+    openMemberAuth();
+    return;
+  }
+  const title = $("communityReportTitle").value.trim();
+  const summary = $("communityReportSummary").value.trim();
+  const category = $("communityReportCategory").value;
+  const sourceUrl = $("communityReportSource").value.trim();
+  const phone = $("communityReportPhone").value.trim();
+  if (title.length < 8 || summary.length < 20) {
+    showMessage("communityReportStatus","عنوان باید حداقل ۸ و شرح گزارش حداقل ۲۰ نویسه باشد.",true);
+    return;
+  }
+  if (sourceUrl && !/^https?:\/\//i.test(sourceUrl)) {
+    showMessage("communityReportStatus","لینک منبع باید با http:// یا https:// شروع شود.",true);
+    return;
+  }
+  if (phone && !/^\+?[0-9]{10,15}$/.test(phone)) {
+    showMessage("communityReportStatus","شماره تماس را با ارقام انگلیسی و بدون فاصله وارد کن.",true);
+    return;
+  }
+  const button = $("communityReportForm").querySelector('button[type="submit"]');
+  button.disabled = true;
+  button.textContent = "در حال ارسال...";
+  try {
+    const {error} = await client.from("community_reports").insert({
+      user_id:currentMemberUser.id,
+      title,
+      summary,
+      category,
+      source_url:sourceUrl || null,
+      contact_phone:phone || null,
+      city:"بشرویه",
+      status:"pending"
+    });
+    if (error) throw error;
+    $("communityReportForm").reset();
+    showMessage("communityReportStatus","گزارش با موفقیت ثبت شد و پس از بررسی تحریریه درباره انتشار آن تصمیم‌گیری می‌شود.");
+  } catch (error) {
+    console.error(error);
+    showMessage("communityReportStatus","ارسال گزارش انجام نشد: " + error.message,true);
+  } finally {
+    button.disabled = false;
+    button.textContent = "ارسال برای بررسی تحریریه";
   }
 }
 
