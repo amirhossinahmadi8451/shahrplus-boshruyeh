@@ -250,6 +250,7 @@
   $id("spAdForm").addEventListener("submit",async e => {
     e.preventDefault();
     const submit = $id("spAdSubmit");
+    const wasEditing = Boolean(editingAdId);
     submit.disabled = true;
     submit.textContent = "در حال ارسال...";
     try {
@@ -286,17 +287,17 @@
       if (error) throw error;
       editingAdId = null;
       $id("spAdForm").reset();
-      $id("spAdFormStatus").textContent = editingAdId ? "تغییرات ذخیره شد." : "آگهی ثبت شد و برای بررسی مدیریت ارسال شد. پس از تأیید در بازار بشرویه نمایش داده می‌شود.";
+      $id("spAdFormStatus").textContent = wasEditing ? "تغییرات آگهی ذخیره شد." : "آگهی ثبت شد و برای بررسی مدیریت ارسال شد. پس از تأیید در بازار بشرویه نمایش داده می‌شود.";
       $id("spAdFormStatus").style.background = "#e8f1e9";
       closeAdModal();
       await loadAds(true);
     } catch (error) {
       console.error(error);
-      $id("spAdFormStatus").textContent = "ثبت آگهی انجام نشد: " + error.message;
+      $id("spAdFormStatus").textContent = (wasEditing ? "ویرایش آگهی انجام نشد: " : "ثبت آگهی انجام نشد: ") + error.message;
       $id("spAdFormStatus").style.background = "#fbe5e5";
     } finally {
       submit.disabled = false;
-      submit.textContent = "ارسال برای بررسی";
+      submit.textContent = editingAdId ? "ذخیره تغییرات" : "ارسال برای بررسی";
     }
   });
 
