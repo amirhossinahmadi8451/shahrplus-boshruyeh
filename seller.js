@@ -630,6 +630,69 @@
     }
 
     // Seller-owned public storefront profile editor. RLS keeps status and ownership immutable.
+    // A direct public link makes each approved storefront easy to promote outside ShahrPlus.
+    const storefrontCard = document.createElement("section");
+    storefrontCard.className = "notice";
+    panel.appendChild(storefrontCard);
+    sellerText("h3", "لینک اختصاصی ویترین شما", storefrontCard);
+    sellerText("p", "این لینک را در بیو، استوری، پیام‌رسان‌ها و آگهی‌ها قرار دهید تا مشتری مستقیم وارد صفحه کسب‌وکار شما در شهرپلاس شود.", storefrontCard);
+    const storefrontUrl = new URL(window.location.pathname, window.location.origin);
+    storefrontUrl.hash = "business-" + store.id;
+    const storefrontLink = document.createElement("input");
+    storefrontLink.className = "field";
+    storefrontLink.readOnly = true;
+    storefrontLink.value = storefrontUrl.href;
+    storefrontLink.setAttribute("aria-label", "لینک عمومی ویترین کسب‌وکار");
+    storefrontCard.appendChild(storefrontLink);
+    const storefrontActions = document.createElement("div");
+    storefrontActions.className = "actions";
+    storefrontCard.appendChild(storefrontActions);
+    const copyStorefront = sellerText("button", "کپی لینک ویترین", storefrontActions);
+    copyStorefront.className = "btn";
+    copyStorefront.type = "button";
+    const shareStorefront = sellerText("button", "اشتراک‌گذاری ویترین", storefrontActions);
+    shareStorefront.className = "member-btn";
+    shareStorefront.type = "button";
+    const openStorefront = sellerText("a", "مشاهده ویترین عمومی", storefrontActions);
+    openStorefront.href = storefrontUrl.href;
+    openStorefront.target = "_blank";
+    openStorefront.rel = "noopener noreferrer";
+    openStorefront.className = "member-btn";
+    const storefrontMessage = sellerText("div", "", storefrontCard);
+    storefrontMessage.className = "data-status";
+    copyStorefront.addEventListener("click", async function () {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(storefrontUrl.href);
+          storefrontMessage.textContent = "لینک ویترین کپی شد؛ برای مشتری‌ها بفرستید.";
+        } else {
+          storefrontLink.focus();
+          storefrontLink.select();
+          storefrontMessage.textContent = "لینک انتخاب شد؛ گزینه کپی گوشی را بزنید.";
+        }
+      } catch (_) {
+        storefrontLink.focus();
+        storefrontLink.select();
+        storefrontMessage.textContent = "لینک انتخاب شد؛ گزینه کپی گوشی را بزنید.";
+      }
+    });
+    shareStorefront.addEventListener("click", async function () {
+      if (!navigator.share) {
+        copyStorefront.click();
+        return;
+      }
+      try {
+        await navigator.share({
+          title: "ویترین " + store.name + " در شهرپلاس",
+          text: "برای مشاهده محصولات و راه‌های ارتباط با " + store.name + " وارد ویترین شهرپلاس شوید:",
+          url: storefrontUrl.href
+        });
+        storefrontMessage.textContent = "پنجره اشتراک‌گذاری باز شد.";
+      } catch (error) {
+        if (error && error.name !== "AbortError") storefrontMessage.textContent = "اشتراک‌گذاری انجام نشد؛ لینک را کپی کنید.";
+      }
+    });
+
     const profileCard = document.createElement("section");
     profileCard.className = "notice";
     panel.appendChild(profileCard);
