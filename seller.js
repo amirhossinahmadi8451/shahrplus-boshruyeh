@@ -526,14 +526,14 @@
     profileSave.addEventListener("click",async function(){
       const name=profileName.value.trim();
       const category=profileCategory.value.trim();
-      const phone=profilePhone.value.trim().replace(/[۰-۹]/g,d=> "۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[\\s()-]/g,"");
-      const whatsapp=profileWhatsapp.value.trim().replace(/[۰-۹]/g,d=> "۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[\\s()-]/g,"");
+      const phone=profilePhone.value.trim().replace(/[۰-۹]/g,d=> "۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[\s()-]/g,"");
+      const whatsapp=profileWhatsapp.value.trim().replace(/[۰-۹]/g,d=> "۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[\s()-]/g,"");
       const instagramRaw=profileInstagram.value.trim();
       let instagram=null;
       if(instagramRaw){
         if(instagramRaw.startsWith("@")) instagram="https://instagram.com/"+instagramRaw.slice(1);
-        else if(/^https?:\\/\\//i.test(instagramRaw)) instagram=instagramRaw;
-        else instagram="https://instagram.com/"+instagramRaw.replace(/^\\//,"");
+        else if(/^https?:\/\//i.test(instagramRaw)) instagram=instagramRaw;
+        else instagram="https://instagram.com/"+instagramRaw.replace(/^\//,"");
         try{
           const parsed=new URL(instagram);
           if(!["instagram.com","www.instagram.com"].includes(parsed.hostname)) throw new Error("invalid instagram");
@@ -541,8 +541,8 @@
         }catch(_){profileMessage.textContent="لطفاً لینک یا نام کاربری معتبر اینستاگرام وارد کنید.";return;}
       }
       if(!name || !category){profileMessage.textContent="نام کسب‌وکار و دسته‌بندی را وارد کنید.";return;}
-      if(phone && !/^\\+?[0-9]{10,15}$/.test(phone)){profileMessage.textContent="شماره تماس باید ۱۰ تا ۱۵ رقم باشد.";return;}
-      if(whatsapp && !/^\\+?[0-9]{10,15}$/.test(whatsapp)){profileMessage.textContent="شماره واتساپ باید ۱۰ تا ۱۵ رقم باشد.";return;}
+      if(phone && !/^\+?[0-9]{10,15}$/.test(phone)){profileMessage.textContent="شماره تماس باید ۱۰ تا ۱۵ رقم باشد.";return;}
+      if(whatsapp && !/^\+?[0-9]{10,15}$/.test(whatsapp)){profileMessage.textContent="شماره واتساپ باید ۱۰ تا ۱۵ رقم باشد.";return;}
       profileSave.disabled=true;
       profileMessage.textContent="در حال ذخیره اطلاعات...";
       try{
@@ -565,6 +565,8 @@
           :"ذخیره اطلاعات انجام نشد. اتصال اینترنت و دسترسی حساب را بررسی کنید.";
       }finally{profileSave.disabled=false;}
     });
+
+    ;
 
     // Seller discount request form: submissions remain pending until admin approval.
     const discountCard = document.createElement("div");
