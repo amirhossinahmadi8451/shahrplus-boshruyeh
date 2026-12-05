@@ -400,6 +400,7 @@
     .sp-community-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}
     .sp-community-item{padding:14px;border:1px solid #e4e9e0;border-radius:16px;background:white;min-width:0}
     .sp-community-item h3{margin:8px 0 5px;font-size:14px;color:#203d30}
+    .sp-community-photo{display:block;width:100%;max-height:230px;object-fit:cover;border-radius:12px;margin:10px 0;background:#f1f4ef}
     .sp-community-item p{font-size:12px;line-height:1.9;white-space:pre-line;color:#637268}
     .sp-community-meta{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:#879087;font-size:10px}
     .sp-community-tag{padding:3px 8px;border-radius:99px;background:#edf4ec;color:#315b45}
@@ -410,6 +411,9 @@
     .sp-community-form label{display:block;margin:8px 0 4px;color:#425c4c;font-size:12px}
     .sp-community-form input,.sp-community-form select,.sp-community-form textarea{width:100%;padding:11px;border:1px solid #dce5dc;border-radius:11px;background:#fff;font:inherit;font-size:13px}
     .sp-community-form textarea{min-height:105px;resize:vertical}
+    .sp-community-form input[type=file]{padding:9px;background:#f8faf7}
+    .sp-community-preview{display:block;max-width:100%;max-height:220px;object-fit:contain;margin:9px 0;border-radius:12px}
+    .sp-community-preview[hidden]{display:none}
     .sp-community-form .sp-community-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
     .sp-community-note{margin-top:10px!important;font-size:11px!important;line-height:1.9}
     .sp-community-status{margin-top:10px!important;padding:9px 11px;border-radius:10px;background:#edf4ec;color:#315b45;min-height:0}
@@ -443,6 +447,9 @@
           <textarea id="spCommunitySummary" minlength="20" maxlength="1800" required placeholder="چه اتفاقی افتاده؟ کجا و چه زمانی؟ لطفاً تا جای ممکن دقیق و بی‌طرفانه بنویس."></textarea>
           <label for="spCommunitySource">لینک منبع یا اطلاعیه (اختیاری)</label>
           <input id="spCommunitySource" type="url" maxlength="500" placeholder="https://...">
+          <label for="spCommunityPhoto">عکس گزارش (اختیاری، حداکثر ۵ مگابایت)</label>
+          <input id="spCommunityPhoto" type="file" accept="image/jpeg,image/png,image/webp">
+          <img id="spCommunityPhotoPreview" class="sp-community-preview" alt="پیش‌نمایش عکس گزارش" hidden>
           <button class="btn" id="spCommunitySubmit" type="submit">ارسال برای بررسی</button>
           <p class="sp-community-note">گزارش شما ابتدا خصوصی و در انتظار بررسی می‌ماند. فقط پس از تأیید تحریریه منتشر می‌شود. از ارسال اطلاعات خصوصی، اتهام اثبات‌نشده یا تصویر و مشخصات افراد بدون رضایت خودداری کنید.</p>
           <p class="sp-community-status" id="spCommunityFormStatus" role="status" aria-live="polite"></p>
@@ -459,6 +466,38 @@
   const dateText = value => new Date(value).toLocaleDateString("fa-IR",{timeZone:"Asia/Tehran"});
   const statuses = {pending:"در انتظار بررسی",approved:"منتشرشده",rejected:"ردشده",archived:"بایگانی‌شده"};
   let mineMode = false;
+  let communityPhotoPreviewUrl = null;
+
+  async function withCommunityPhotoUrls(reports) {
+    const rows = reports || [];
+    if (!rows.length) return rows;
+    const paths = rows.map(report => report.id + "/photo");
+    const {data,error} = await client.storage.from("community-report-photos").createSignedUrls(paths,600);
+    if (error) {
+      console.warn("Community report photo URLs unavailable:",error);
+      return rows;
+    }
+    const urls = new Map((data || []).filter(item => item.signedUrl).map(item => [item.path,item.signedUrl]));
+    return rows.map(report => ({...report,photo_url:urls.get(report.id + "/photo") || null}));
+  }
+
+  byId("spCommunityPhoto").addEventListener("change",() => {
+    const file = byId("spCommunityPhoto").files?.[0] || null;
+    const preview = byId("spCommunityPhotoPreview");
+    if (communityPhotoPreviewUrl) URL.revokeObjectURL(communityPhotoPreviewUrl);
+    communityPhotoPreviewUrl = null;
+    preview.hidden = true;
+    preview.removeAttribute("src");
+    if (!file) return;
+    if (!["image/jpeg","image/png","image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024) {
+      byId("spCommunityPhoto").value = "";
+      byId("spCommunityFormStatus").textContent = "فقط عکس JPG، PNG یا WebP تا حجم ۵ مگابایت پذیرفته می‌شود.";
+      return;
+    }
+    communityPhotoPreviewUrl = URL.createObjectURL(file);
+    preview.src = communityPhotoPreviewUrl;
+    preview.hidden = false;
+  });
 
   async function loadCommunityReports(own) {
     const host = byId("spCommunityList");
@@ -487,10 +526,12 @@
       host.innerHTML = '<div class="sp-community-empty">' + (own ? "هنوز گزارشی ثبت نکرده‌ای." : "هنوز گزارشی برای انتشار تأیید نشده است؛ اولین گزارش محلی را تو بفرست.") + '</div>';
       return;
     }
-    host.innerHTML = data.map(report => `
+    const reportsWithPhotos = await withCommunityPhotoUrls(data);
+    host.innerHTML = reportsWithPhotos.map(report => `
       <article class="sp-community-item">
         <div class="sp-community-meta"><span class="sp-community-tag">${escapeHtml(report.category)}</span><span>${escapeHtml(dateText(report.created_at))}</span></div>
         <h3>${escapeHtml(report.title)}</h3>
+        ${report.photo_url ? '<img class="sp-community-photo" src="' + escapeHtml(report.photo_url) + '" alt="عکس گزارش: ' + escapeHtml(report.title) + '" loading="lazy">' : ""}
         <p>${escapeHtml(report.summary)}</p>
         <div class="sp-community-meta"><span>${escapeHtml(report.city)}</span>${own ? "<strong>" + escapeHtml(statuses[report.status] || report.status) + "</strong>" : ""}</div>
         ${report.source_url ? '<a href="' + escapeHtml(report.source_url) + '" target="_blank" rel="noopener noreferrer">مشاهده منبع گزارش ←</a>' : ""}
@@ -528,6 +569,11 @@
     }
     const title = byId("spCommunityTitleInput").value.trim();
     const summary = byId("spCommunitySummary").value.trim();
+    const photoFile = byId("spCommunityPhoto").files?.[0] || null;
+    if (photoFile && (!["image/jpeg","image/png","image/webp"].includes(photoFile.type) || photoFile.size > 5 * 1024 * 1024)) {
+      status.textContent = "فقط عکس JPG، PNG یا WebP تا حجم ۵ مگابایت پذیرفته می‌شود.";
+      return;
+    }
     const rawUrl = byId("spCommunitySource").value.trim();
     const phone = digits(byId("spCommunityPhone").value).replace(/[\s()-]/g,"");
     let sourceUrl = null;
@@ -547,7 +593,7 @@
     }
     button.disabled = true;
     status.textContent = "در حال ارسال امن گزارش...";
-    const {error} = await client.from("community_reports").insert({
+    const {data:createdReport,error} = await client.from("community_reports").insert({
       user_id:userData.user.id,
       title,
       summary,
@@ -556,15 +602,30 @@
       contact_phone:phone || null,
       city:"بشرویه",
       status:"pending"
-    });
-    button.disabled = false;
+    }).select("id").single();
     if (error) {
+      button.disabled = false;
       console.error("Community report submission failed:",error);
       status.textContent = "ارسال انجام نشد. اطلاعات را بررسی کن و دوباره تلاش کن.";
       return;
     }
+    let photoWarning = "";
+    if (photoFile) {
+      const {error:photoError} = await client.storage.from("community-report-photos").upload(createdReport.id + "/photo",photoFile,{
+        cacheControl:"600",contentType:photoFile.type,upsert:false
+      });
+      if (photoError) {
+        console.error("Community report photo upload failed:",photoError);
+        photoWarning = " متن گزارش ثبت شد، اما عکس بارگذاری نشد؛ می‌توانی بعداً گزارش دیگری با عکس بفرستی.";
+      }
+    }
+    button.disabled = false;
     byId("spCommunityForm").reset();
-    status.textContent = "گزارش ثبت شد و در انتظار بررسی تحریریه است. از بخش «گزارش‌های من» می‌توانی وضعیتش را ببینی.";
+    if (communityPhotoPreviewUrl) URL.revokeObjectURL(communityPhotoPreviewUrl);
+    communityPhotoPreviewUrl = null;
+    byId("spCommunityPhotoPreview").hidden = true;
+    byId("spCommunityPhotoPreview").removeAttribute("src");
+    status.textContent = "گزارش ثبت شد و در انتظار بررسی تحریریه است." + photoWarning + " از بخش «گزارش‌های من» می‌توانی وضعیتش را ببینی."
     mineMode = true;
     byId("spCommunityMine").textContent = "گزارش‌های منتشرشده";
     byId("spCommunityTitle").textContent = "پیگیری گزارش‌های من";
@@ -609,10 +670,13 @@
       host.innerHTML = '<div class="empty">هنوز گزارشی ارسال نشده است.</div>';
       return;
     }
-    host.innerHTML = data.map(report => `
+    const reportsWithPhotos = await withCommunityPhotoUrls(data);
+    host.innerHTML = reportsWithPhotos.map(report => `
       <article class="sp-community-admin">
         <div class="sp-community-meta"><span class="sp-community-tag">${escapeHtml(report.category)}</span><strong>${escapeHtml(statuses[report.status] || report.status)}</strong><span>${escapeHtml(dateText(report.created_at))}</span></div>
-        <h3>${escapeHtml(report.title)}</h3><p>${escapeHtml(report.summary)}</p>
+        <h3>${escapeHtml(report.title)}</h3>
+        ${report.photo_url ? '<img class="sp-community-photo" src="' + escapeHtml(report.photo_url) + '" alt="عکس گزارش: ' + escapeHtml(report.title) + '" loading="lazy">' : ""}
+        <p>${escapeHtml(report.summary)}</p>
         <p>شهر: ${escapeHtml(report.city)} · تماس پیگیری: ${escapeHtml(report.contact_phone || "ثبت نشده")}</p>
         ${report.source_url ? '<p><a href="' + escapeHtml(report.source_url) + '" target="_blank" rel="noopener noreferrer">بازکردن منبع گزارش</a></p>' : ""}
         <div class="actions">
