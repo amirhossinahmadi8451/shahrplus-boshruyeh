@@ -32,7 +32,7 @@ article{background:#fffefa;border:1px solid #e8e5dc;border-radius:24px;padding:c
 .kicker{color:#927642;font-size:12px;font-weight:bold}h1{font-size:clamp(25px,5vw,38px);line-height:1.6;margin:8px 0 12px}
 p{color:#596b61}.meta{display:flex;gap:10px;flex-wrap:wrap;margin:20px 0}.tag{background:#edf2eb;border-radius:99px;padding:5px 13px;font-size:13px}
 .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:26px}.btn{display:inline-block;background:#174d3a;color:white;text-decoration:none;border-radius:99px;padding:10px 18px}
-.btn.alt{background:#e9e2ce;color:#25382f}footer{text-align:center;color:#77847d;font-size:12px;padding:28px}
+.btn.alt{background:#e9e2ce;color:#25382f}.product-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:18px 0}.product-card{display:block;border:1px solid #e8e5dc;border-radius:16px;padding:11px;background:#fff;color:inherit;text-decoration:none}.product-card img{width:100%;height:150px;object-fit:cover;border-radius:11px}.product-card h3{font-size:15px;margin:8px 0 3px;color:#203b30}.product-card p{font-size:12px;margin:4px 0}.product-price{font-weight:bold;color:#98783c}.products-title{font-size:22px;margin:28px 0 8px;color:#173d30}footer{text-align:center;color:#77847d;font-size:12px;padding:28px}
 </style></head><body>
 <header><a href="/">شهرپلاس</a> | بازار محلی بشرویه</header>
 <main class="wrap"><article>${body}</article></main>
@@ -52,6 +52,15 @@ export async function onRequestGet({params}) {
   const rows = await result.json();
   if (!rows.length) return new Response("کسب‌وکار پیدا نشد", {status:404,headers:{"content-type":"text/plain; charset=utf-8"}});
   const s = rows[0];
+  const productsUrl = SUPABASE_URL + "/rest/v1/store_products?store_id=eq." + encodeURIComponent(id) +
+    "&status=eq.approved&is_active=eq.true&select=id,name,description,category,price_toman,price_label,photo_path&order=sort_order.asc,created_at.desc&limit=40";
+  let products = [];
+  try {
+    const productsResponse = await fetch(productsUrl,{headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+SUPABASE_KEY}});
+    if (productsResponse.ok) products = await productsResponse.json();
+  } catch (error) {
+    console.warn("Store product catalog unavailable:",error);
+  }
   const name = plain(s.name) || "کسب‌وکار محلی";
   const category = plain(s.category);
   const city = plain(s.city) || "بشرویه";
@@ -64,9 +73,20 @@ export async function onRequestGet({params}) {
     s.whatsapp_phone ? '<a class="btn" href="https://wa.me/'+esc(String(s.whatsapp_phone).replace(/[^0-9]/g,""))+'">واتساپ</a>' : "",
     s.instagram_url ? '<a class="btn alt" rel="nofollow noopener" href="'+esc(s.instagram_url)+'">اینستاگرام</a>' : ""
   ].filter(Boolean).join("");
+  const productCards = products.map(function(p) {
+    const photo = p.photo_path ? SUPABASE_URL + "/storage/v1/object/public/store-photos/" + String(p.photo_path).split("/").map(encodeURIComponent).join("/") : "";
+    const price = p.price_toman !== null ? Number(p.price_toman).toLocaleString("fa-IR") + " تومان" : plain(p.price_label) || "قیمت توافقی";
+    return '<a class="product-card" href="'+SITE+'/mahsool/'+encodeURIComponent(p.id)+'">' +
+      (photo ? '<img src="'+esc(photo)+'" alt="'+esc(p.name)+'" loading="lazy">' : '') +
+      '<h3>'+esc(p.name)+'</h3><p>'+esc(p.category || "محصول یا خدمت")+'</p><p class="product-price">'+esc(price)+'</p></a>';
+  }).join("");
+  const productSection = products.length
+    ? '<h2 class="products-title">محصولات و خدمات این کسب‌وکار</h2><div class="product-grid">'+productCards+'</div>'
+    : '<h2 class="products-title">محصولات و خدمات</h2><p>محصولی برای نمایش ثبت نشده است.</p>';
   const body = '<div class="kicker">ویترین کسب‌وکار بشرویه</div><h1>'+esc(name)+'</h1><div class="meta"><span class="tag">'+esc(category)+'</span><span class="tag">'+esc(city)+'</span><span class="tag">معرفی‌شده در شهرپلاس</span></div><p>'+esc(description)+'</p>' +
     (s.address ? '<p><strong>نشانی یا محدوده فعالیت:</strong> '+esc(s.address)+'</p>' : '') +
-    '<div class="actions">'+contacts+'<a class="btn alt" href="'+SITE+'/#business-'+encodeURIComponent(id)+'">مشاهده در شهرپلاس</a></div>';
-  const schema = {"@context":"https://schema.org","@type":"LocalBusiness","name":name,"description":description,"url":canonical,"address":s.address?{"@type":"PostalAddress","streetAddress":s.address,"addressLocality":city,"addressRegion":"خراسان جنوبی","addressCountry":"IR"}:{"@type":"PostalAddress","addressLocality":city,"addressRegion":"خراسان جنوبی","addressCountry":"IR"},"areaServed":city};
+    productSection + '<div class="actions">'+contacts+'<a class="btn alt" href="'+SITE+'/#business-'+encodeURIComponent(id)+'">مشاهده در شهرپلاس</a></div>';
+  const schema = {"@context":"https://schema.org","@type":"LocalBusiness","name":name,"description":description,"url":canonical,"address":s.address?{"@type":"PostalAddress","streetAddress":s.address,"addressLocality":city,"addressRegion":"خراسان جنوبی","addressCountry":"IR"}:{"@type":"PostalAddress","addressLocality":city,"addressRegion":"خراسان جنوبی","addressCountry":"IR"},"areaServed":city,
+    "hasOfferCatalog":{"@type":"OfferCatalog","name":"محصولات و خدمات "+name,"itemListElement":products.map(function(p){return {"@type":"OfferCatalog","name":plain(p.name),"url":SITE+"/mahsool/"+encodeURIComponent(p.id)};})}};
   return page({title,description:desc,canonical,body,schema});
 }
