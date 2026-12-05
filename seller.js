@@ -788,6 +788,78 @@
 
     ;
 
+    // Guided launch path for newly approved sellers.
+    const launchCard = document.createElement("section");
+    launchCard.className = "notice";
+    launchCard.style.cssText = "border:1px solid #dce8df;background:linear-gradient(145deg,#f5faf6,#fff)";
+    panel.appendChild(launchCard);
+    sellerText("h3", "شروع سریع فروش در شهرپلاس", launchCard);
+    sellerText("p", "برای اینکه مشتری‌ها راحت‌تر شما را پیدا کنند، این سه قدم کوتاه را انجام دهید.", launchCard);
+    const launchProgress = sellerText("p", "در حال بررسی وضعیت ویترین...", launchCard);
+    launchProgress.className = "muted";
+    const launchSteps = document.createElement("div");
+    launchSteps.style.cssText = "display:grid;gap:9px;margin-top:12px";
+    launchCard.appendChild(launchSteps);
+
+    function launchStep(number, title, detail, actionLabel, action) {
+      const item = document.createElement("div");
+      item.style.cssText = "display:flex;align-items:center;gap:10px;padding:10px;background:#fff;border:1px solid #e8eee8;border-radius:12px";
+      const badge = sellerText("span", number, item);
+      badge.style.cssText = "display:grid;place-items:center;min-width:30px;height:30px;border-radius:50%;background:#e7f0e8;color:#24553a;font-weight:800";
+      const body = document.createElement("div");
+      body.style.cssText = "flex:1;min-width:0";
+      item.appendChild(body);
+      sellerText("strong", title, body).style.cssText = "display:block;font-size:13px";
+      sellerText("small", detail, body).style.cssText = "display:block;color:#718078;font-size:11px;margin-top:3px";
+      const button = sellerText("button", actionLabel, item);
+      button.type = "button";
+      button.className = "member-btn";
+      button.style.cssText = "white-space:nowrap;font-size:11px;padding:8px 10px";
+      button.addEventListener("click", action);
+      launchSteps.appendChild(item);
+      return { badge, button };
+    }
+
+    const profileStep = launchStep("۱", "تکمیل ویترین", "نام، دسته‌بندی، راه تماس و معرفی کوتاه", "تکمیل اطلاعات", function () {
+      profileCard.scrollIntoView({behavior:"smooth",block:"start"});
+      profileName.focus();
+    });
+    const productStep = launchStep("۲", "ثبت اولین محصول یا خدمت", "آگهی پس از تأیید مدیریت در ویترین شما دیده می‌شود", "ثبت محصول", function () {
+      addStoreItem.click();
+    });
+    const shareStep = launchStep("۳", "معرفی ویترین به مشتری‌ها", "لینک اختصاصی را در استوری و پیام‌رسان‌ها منتشر کنید", "اشتراک‌گذاری", function () {
+      shareStorefront.click();
+    });
+
+    function markLaunchStep(step, done) {
+      if (!done) return;
+      step.badge.textContent = "✓";
+      step.badge.style.background = "#e1f2e5";
+      step.badge.style.color = "#17633a";
+      step.button.textContent = "انجام شد";
+      step.button.disabled = true;
+    }
+
+    const profileComplete = Boolean(store.name && store.category &&
+      (store.phone || store.whatsapp_phone) && store.description);
+    markLaunchStep(profileStep, profileComplete);
+    try {
+      const listingCount = await client.from("marketplace_ads")
+        .select("id", {count:"exact",head:true})
+        .eq("store_id", store.id)
+        .eq("status", "approved");
+      if (listingCount.error) throw listingCount.error;
+      const publishedCount = Number(listingCount.count || 0);
+      markLaunchStep(productStep, publishedCount > 0);
+      launchProgress.textContent = publishedCount > 0
+        ? "عالی! " + publishedCount.toLocaleString("fa-IR") + " آگهی تأییدشده در ویترین شما منتشر شده است."
+        : "هنوز محصول یا خدمت تأییدشده‌ای در ویترین ندارید؛ قدم دوم را انجام دهید.";
+    } catch (error) {
+      console.warn("Seller launch checklist could not load listings:", error);
+      launchProgress.textContent = "برای شروع، اطلاعات ویترین را کامل کنید و اولین محصول یا خدمت را ثبت کنید.";
+    }
+    if (profileComplete) launchProgress.textContent += " اطلاعات پایه ویترین هم کامل است.";
+
     // Seller discount request form: submissions remain pending until admin approval.
     const discountCard = document.createElement("div");
     discountCard.className = "notice";
