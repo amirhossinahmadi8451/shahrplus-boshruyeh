@@ -419,7 +419,7 @@ footer strong{color:#f0d9a7;font-size:17px}
   <section class="daily-hub" id="todayInBoshruyeh" aria-labelledby="dailyHubTitle">
     <div class="daily-hub-head">
       <div><span class="daily-hub-kicker">YOUR CITY, EVERY DAY</span><h2 id="dailyHubTitle">امروز در بشرویه</h2><p class="daily-hub-intro">برای خبرگرفتن، خریدکردن و باخبرماندن از زندگی شهر؛ از همین‌جا شروع کن.</p></div>
-      <div class="daily-hub-date" id="dailyHubDate">همراه هر روز بشرویه</div>
+      <div class="daily-hub-date" id="dailyHubDate">تاریخ امروز بشرویه</div>
     </div>
     <nav class="daily-hub-grid" aria-label="دسترسی‌های روزانه شهرپلاس">
       <a class="daily-hub-card" href="#localNews"><span class="daily-hub-icon" aria-hidden="true">✦</span><span><strong>خبر و اتفاقات شهر</strong><span>خبرهای محلی و اطلاعیه‌ها</span></span></a>
@@ -427,7 +427,7 @@ footer strong{color:#f0d9a7;font-size:17px}
       <a class="daily-hub-card" href="#stores"><span class="daily-hub-icon" aria-hidden="true">▦</span><span><strong>فروشگاه‌ها و تخفیف‌ها</strong><span>پیشنهادهای خرید محلی</span></span></a>
       <a class="daily-hub-card" href="#joinShahrplus"><span class="daily-hub-icon" aria-hidden="true">＋</span><span><strong>معرفی کسب‌وکار من</strong><span>به مشتری‌های شهر معرفی شو</span></span></a>
     </nav>
-    <div class="daily-hub-foot"><span><strong>شهرپلاس؛ نبض زندگی محلی</strong>، هر روز در دسترس تو</span><span>محتوای تازه و تأییدشده، نه خبرسازی</span></div>
+    <div class="daily-hub-foot"><span><strong>شهرپلاس؛ نبض زندگی محلی</strong>، هر روز در دسترس تو</span><span id="dailyHubBusinessCount" aria-live="polite">در حال دریافت ویترین‌های محلی...</span></div>
   </section>
 
   <section class="notice" id="sendCommunityReport">
@@ -698,6 +698,28 @@ let activeHomeBusinessCategory = "همه";
 let adminUser = null;
 let currentMemberUser = null;let memberAuthMode = "login";
 let currentAdminTab = "stores";
+
+function updateDailyHubMeta() {
+  const dateTarget = $("dailyHubDate");
+  if (dateTarget) {
+    try {
+      dateTarget.textContent = new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
+        dateStyle: "full",
+        timeZone: "Asia/Tehran"
+      }).format(new Date());
+    } catch (error) {
+      dateTarget.textContent = "امروز در بشرویه";
+    }
+  }
+
+  const countTarget = $("dailyHubBusinessCount");
+  if (countTarget) {
+    const count = allStores.filter(store => ["home","online"].includes(store.business_type || "physical")).length;
+    countTarget.textContent = count
+      ? count.toLocaleString("fa-IR") + " ویترین خانگی و آنلاین تأییدشده"
+      : "در انتظار اولین ویترین خانگی و آنلاین بشرویه";
+  }
+}
 
 function safe(value) {
   return String(value ?? "").replace(/[&<>"']/g, char => ({
@@ -1077,6 +1099,7 @@ async function loadPublicData() {
 
     allStores = storesResult.data || [];
     allDiscounts = discountsResult.data || [];
+    updateDailyHubMeta();
 
     renderStores();
     openBusinessFromHash();
@@ -1878,6 +1901,7 @@ async function restoreAdminSession() {
 }
 
 renderCategories();
+updateDailyHubMeta();
 loadPublicData();
 loadApprovedCommunityReports();
 restoreAdminSession();
