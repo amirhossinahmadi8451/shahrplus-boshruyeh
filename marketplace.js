@@ -155,7 +155,7 @@
       const wa = digits(ad.whatsapp_phone || ad.contact_phone).replace(/[^0-9]/g, "").replace(/^0/,"98");
       const waHref = wa.length >= 10 ? "https://wa.me/" + wa : "";
       const date = new Date(ad.created_at).toLocaleDateString("fa-IR");
-      return '<article class="sp-ad"><div class="sp-ad-top"><span class="sp-ad-type">' + safe(types[ad.ad_type] || "آگهی") + ' · ' + safe(ad.category) + (myAdsMode ? ' · ' + safe(statuses[ad.status] || ad.status) : '') + '</span><span class="sp-ad-date">' + safe(date) + '</span></div><h3>' + safe(ad.title) + '</h3><p class="sp-ad-desc">' + safe(ad.description) + '</p><div class="sp-ad-meta"><span>' + safe(ad.city) + '</span><strong class="sp-ad-price">' + safe(money(ad.price_toman)) + '</strong></div><div class="sp-ad-contact">' + (phone ? '<a href="' + safe(phone) + '">تماس</a>' : '') + (waHref ? '<a href="' + safe(waHref) + '" target="_blank" rel="noopener noreferrer">واتساپ</a>' : '') + '</div><details class="sp-ad-details" id="sp-ad-' + safe(ad.id) + '"><summary>جزئیات و اشتراک‌گذاری</summary><p class="sp-ad-desc">' + safe(ad.description) + '</p><button class="sp-ad-detail-btn" type="button" data-sp-share="' + safe(ad.id) + '">کپی لینک آگهی</button></details>' + (myAdsMode && ad.status === "pending" ? '<div class="sp-ad-contact"><button type="button" data-sp-edit="' + safe(ad.id) + '">ویرایش</button><button type="button" data-sp-delete="' + safe(ad.id) + '">حذف آگهی</button></div>' : '') + '</article>';
+      return '<article class="sp-ad"><div class="sp-ad-top"><span class="sp-ad-type">' + safe(types[ad.ad_type] || "آگهی") + ' · ' + safe(ad.category) + (myAdsMode ? ' · ' + safe(statuses[ad.status] || ad.status) : '') + '</span><span class="sp-ad-date">' + safe(date) + '</span></div><h3>' + safe(ad.title) + '</h3><p class="sp-ad-desc">' + safe(ad.description) + '</p><div class="sp-ad-meta"><span>' + safe(ad.city) + '</span><strong class="sp-ad-price">' + safe(money(ad.price_toman)) + '</strong></div><div class="sp-ad-contact">' + (phone ? '<a href="' + safe(phone) + '">تماس</a>' : '') + (waHref ? '<a href="' + safe(waHref) + '" target="_blank" rel="noopener noreferrer">واتساپ</a>' : '') + (ad.status === "approved" ? '<button class="sp-ad-share-btn" type="button" data-sp-share="' + safe(ad.id) + '" aria-label="اشتراک‌گذاری آگهی ' + safe(ad.title) + '">اشتراک‌گذاری</button>' : '') + '</div><details class="sp-ad-details" id="sp-ad-' + safe(ad.id) + '"><summary>مشاهده جزئیات بیشتر</summary><p class="sp-ad-desc">' + safe(ad.description) + '</p></details>' + (myAdsMode && ad.status === "pending" ? '<div class="sp-ad-contact"><button type="button" data-sp-edit="' + safe(ad.id) + '">ویرایش</button><button type="button" data-sp-delete="' + safe(ad.id) + '">حذف آگهی</button></div>' : '') + '</article>';
     }).join("") : '<div class="sp-market-empty">' + (myAdsMode ? "هنوز آگهی‌ای در حساب شما ثبت نشده است." : "آگهی منطبق پیدا نشد. اولین آگهی این دسته را ثبت کن.") + '</div>';
   }
 
@@ -237,9 +237,14 @@
       const url = new URL(window.location.href);
       url.hash = "agahi-" + ad.id;
       try {
-        if (navigator.share) await navigator.share({title:ad.title,text:"آگهی در نیازمندی‌های بشرویه · شهرپلاس",url:url.toString()});
-        else if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(url.toString()); share.textContent = "لینک کپی شد"; }
-        else window.prompt("لینک آگهی را کپی کنید:",url.toString());
+        const shareText = ad.title + " | " + money(ad.price_toman) + " · نیازمندی‌های بشرویه در شهرپلاس";
+        if (navigator.share) await navigator.share({title:ad.title,text:shareText,url:url.toString()});
+        else if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(url.toString());
+          share.textContent = "لینک کپی شد ✓";
+          share.disabled = true;
+          window.setTimeout(() => { if (share.isConnected) { share.textContent = "اشتراک‌گذاری"; share.disabled = false; } }, 2200);
+        } else window.prompt("لینک آگهی را کپی کنید:",url.toString());
       } catch (error) { if (error.name !== "AbortError") window.prompt("لینک آگهی:",url.toString()); }
     }
   });
