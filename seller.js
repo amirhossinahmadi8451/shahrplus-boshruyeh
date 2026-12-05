@@ -671,6 +671,7 @@
       pendingToken = "";
       pendingPreview = null;
       pendingRequestId = null;
+      purchaseInput.disabled = false;
       purchaseInput.value = "";
       saleBox.style.display = "none";
       showScanResult("اسکن لغو شد؛ هیچ تخفیفی ثبت نشده است.", "warning");
@@ -681,6 +682,7 @@
       if (!Number.isSafeInteger(amount) || amount <= 0) return;
       confirmSale.disabled = true;
       cancelSale.disabled = true;
+      purchaseInput.disabled = true;
       showScanResult("در حال ثبت نهایی خرید...", "warning");
       try {
         if (!pendingRequestId) pendingRequestId = crypto.randomUUID();
@@ -779,6 +781,7 @@
                 pendingToken = token;
                 pendingPreview = data;
                 pendingRequestId = null;
+                purchaseInput.disabled = false;
                 saleInfo.textContent = "عضویت معتبر است: " + memberName +
                   " | تخفیف " + Number(data.discount_percent).toLocaleString("fa-IR") +
                   "٪ | حداقل خرید: " + toman(data.minimum_purchase_toman || 0);
