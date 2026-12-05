@@ -6,6 +6,20 @@ const esc = (value = "") => String(value).replace(/[&<>"']/g, c => ({
   "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
 }[c]));
 const plain = (value = "") => String(value).replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim();
+const safeInstagramUrl = value => {
+  const raw = String(value || "").trim();
+  if (!raw) return "";
+  const candidate = raw.startsWith("@")
+    ? "https://www.instagram.com/" + raw.slice(1)
+    : /^https?:\/\//i.test(raw) ? raw : "https://www.instagram.com/" + raw.replace(/^\/+/, "");
+  try {
+    const url = new URL(candidate);
+    if (!["instagram.com","www.instagram.com"].includes(url.hostname.toLowerCase()) || url.username || url.password || url.port) return "";
+    url.protocol = "https:";
+    url.hostname = "www.instagram.com";
+    return url.href;
+  } catch (_) { return ""; }
+};
 const jsonLd = value => JSON.stringify(value).replace(/</g,"\\u003c");
 async function signProductPhoto(path) {
   if (!path) return "";
@@ -53,10 +67,11 @@ export async function onRequestGet({params}) {
   const canonical = SITE + "/mahsool/" + id;
   const title = name + " | " + storeName + " - شهرپلاس";
   const summary = (description + " | " + price + " | سفارش از " + storeName + " در " + city).slice(0,300);
+  const instagramUrl = safeInstagramUrl(s.instagram_url);
   const contacts = [
     s.phone ? '<a class="btn" href="tel:'+esc(s.phone)+'">تماس با فروشنده</a>' : "",
-    s.whatsapp_phone ? '<a class="btn" href="https://wa.me/'+esc(String(s.whatsapp_phone).replace(/[^0-9]/g,""))+'" rel="nofollow noopener">سفارش در واتساپ</a>' : "",
-    s.instagram_url ? '<a class="btn alt" href="'+esc(s.instagram_url)+'" rel="nofollow noopener">اینستاگرام فروشنده</a>' : ""
+    s.whatsapp_phone ? '<a class="btn" href="https://wa.me/'+esc(String(s.whatsapp_phone).replace(/[^0-9]/g,""))+'" rel="nofollow noopener noreferrer">سفارش در واتساپ</a>' : "",
+    instagramUrl ? '<a class="btn alt" href="'+esc(instagramUrl)+'" rel="nofollow noopener noreferrer">اینستاگرام فروشنده</a>' : ""
   ].filter(Boolean).join("");
   const schema = {"@context":"https://schema.org","@type":"Product","name":name,"description":description,
     "image":photo ? [photo] : undefined,"sku":id,"url":canonical,
