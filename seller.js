@@ -366,9 +366,17 @@
     if (!host) return;
     const pending = storeProducts.filter(function(item){return item.status==="pending";});
     if (!pending.length) { host.innerHTML = '<div class="empty">محصول یا خدمت تازه‌ای در انتظار تأیید نیست.</div>'; return; }
+    host.innerHTML = '<div class="muted">در حال آماده‌سازی تصاویر محصولات...</div>';
+    const paths = Array.from(new Set(pending.map(function(item){return item.photo_path;}).filter(Boolean)));
+    const photoUrls = new Map();
+    if (paths.length) {
+      const signed = await client.storage.from("store-photos").createSignedUrls(paths, 600);
+      if (signed.error) console.warn("Could not sign product review photos:",signed.error);
+      else (signed.data || []).forEach(function(item){if(item.path && item.signedUrl) photoUrls.set(item.path,item.signedUrl);});
+    }
     host.innerHTML = pending.map(function(item){
       const storeName = item.stores && (Array.isArray(item.stores) ? item.stores[0] && item.stores[0].name : item.stores.name) || "کسب‌وکار محلی";
-      const photoUrl = item.photo_path ? client.storage.from("store-photos").getPublicUrl(item.photo_path).data.publicUrl : "";
+      const photoUrl = item.photo_path ? photoUrls.get(item.photo_path) || "" : "";
       const price = item.price_toman !== null ? Number(item.price_toman).toLocaleString("fa-IR")+" تومان" : item.price_label || "قیمت توافقی";
       return '<article class="admin-item">'+
         (photoUrl ? '<img src="'+safe(photoUrl)+'" alt="عکس محصول" style="width:100%;max-height:190px;object-fit:cover;border-radius:12px">' : '')+
@@ -984,16 +992,26 @@
       productList.replaceChildren();
       const items = result.data || [];
       if (!items.length) { productList.textContent = "هنوز محصولی ثبت نکرده‌اید؛ اولین محصول را اضافه کنید."; return items; }
+      const photoPaths = Array.from(new Set(items.map(function(item){return item.photo_path;}).filter(Boolean)));
+      const photoUrls = new Map();
+      if (photoPaths.length) {
+        const signed = await client.storage.from("store-photos").createSignedUrls(photoPaths, 3600);
+        if (signed.error) throw signed.error;
+        (signed.data || []).forEach(function(item){if(item.path && item.signedUrl) photoUrls.set(item.path,item.signedUrl);});
+      }
       items.forEach(function(item) {
         const card = document.createElement("article");
         card.style.cssText = "border:1px solid #e6e9e1;border-radius:14px;padding:12px;background:#fff";
         productList.appendChild(card);
         if (item.photo_path) {
           const img = document.createElement("img");
-          img.src = client.storage.from("store-photos").getPublicUrl(item.photo_path).data.publicUrl;
-          img.alt = item.name; img.loading = "lazy";
-          img.style.cssText = "width:100%;max-height:170px;object-fit:cover;border-radius:10px";
-          card.appendChild(img);
+          const signedPhotoUrl = photoUrls.get(item.photo_path);
+          if (signedPhotoUrl) {
+            img.src = signedPhotoUrl;
+            img.alt = item.name; img.loading = "lazy";
+            img.style.cssText = "width:100%;max-height:170px;object-fit:cover;border-radius:10px";
+            card.appendChild(img);
+          }
         }
         sellerText("strong", item.name, card).style.cssText = "display:block;margin-top:7px";
         const price = item.price_toman !== null ? Number(item.price_toman).toLocaleString("fa-IR")+" تومان" : item.price_label || "قیمت توافقی";
