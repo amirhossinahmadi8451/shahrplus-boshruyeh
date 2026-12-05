@@ -997,6 +997,7 @@
       try {
         if (navigator.clipboard && navigator.clipboard.writeText) {
           await navigator.clipboard.writeText(storefrontUrl.href);
+          markStorefrontShared();
           storefrontMessage.textContent = "لینک ویترین کپی شد؛ برای مشتری‌ها بفرستید.";
         } else {
           storefrontLink.focus();
@@ -1020,6 +1021,7 @@
           text: "برای مشاهده محصولات و راه‌های ارتباط با " + store.name + " وارد ویترین شهرپلاس شوید:",
           url: storefrontUrl.href
         });
+        markStorefrontShared();
         storefrontMessage.textContent = "پنجره اشتراک‌گذاری باز شد.";
       } catch (error) {
         if (error && error.name !== "AbortError") storefrontMessage.textContent = "اشتراک‌گذاری انجام نشد؛ لینک را کپی کنید.";
@@ -1092,6 +1094,7 @@
         store.address=profileAddress.value.trim();store.phone=phone;store.whatsapp_phone=whatsapp;store.instagram_url=instagram;
         status.textContent="صندوق فعال: "+store.name+" | "+store.category;
         profileMessage.textContent="✓ اطلاعات ویترین با موفقیت ذخیره شد.";
+        if (typeof refreshSellerLaunchProfile === "function") refreshSellerLaunchProfile();
         if(typeof window.loadPublicData==="function") await window.loadPublicData();
       }catch(error){
         console.error("Store profile update failed:",error);
@@ -1334,6 +1337,11 @@
       shareStorefront.click();
     });
 
+    function markStorefrontShared() {
+      try { localStorage.setItem("shahrplus_storefront_shared_" + store.id, "1"); } catch (_) {}
+      markLaunchStep(shareStep, true);
+    }
+
     function markLaunchStep(step, done) {
       if (!done) return;
       step.badge.textContent = "✓";
@@ -1343,9 +1351,18 @@
       step.button.disabled = true;
     }
 
+    function refreshSellerLaunchProfile() {
+      const complete = Boolean(profileName.value.trim() && profileCategory.value.trim() &&
+        (profilePhone.value.trim() || profileWhatsapp.value.trim()) && profileDescription.value.trim());
+      markLaunchStep(profileStep, complete);
+      if (complete) launchProgress.textContent = "اطلاعات پایه ویترین شما کامل است؛ حالا محصولات را منتشر و ویترین را معرفی کنید.";
+    }
     const profileComplete = Boolean(store.name && store.category &&
       (store.phone || store.whatsapp_phone) && store.description);
     markLaunchStep(profileStep, profileComplete);
+    try {
+      if (localStorage.getItem("shahrplus_storefront_shared_" + store.id) === "1") markLaunchStep(shareStep, true);
+    } catch (_) {}
     try {
       const listingCount = await client.from("store_products")
         .select("id", {count:"exact",head:true})
