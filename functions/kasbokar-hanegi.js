@@ -60,9 +60,14 @@ footer{text-align:center;color:#829087;font-size:12px;padding:24px}
 </main><footer>شهرپلاس؛ بازار و ویترین کسب‌وکارهای بشرویه</footer>
 </body></html>`;
 export async function onRequestGet({request}) {
- const invite = new URL(request.url).searchParams.get("invite") || "";
+ const params = new URL(request.url).searchParams;
+ const invite = params.get("invite") || "";
+ const requestedType = params.get("type") || "home";
  const validInvite = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(invite) ? invite : "";
- const joinUrl = "/?invite=" + encodeURIComponent(validInvite) + "#joinShahrplus";
+ const businessType = ["home", "online"].includes(requestedType) ? requestedType : "home";
+ const joinParams = new URLSearchParams({ type: businessType });
+ if (validInvite) joinParams.set("invite", validInvite);
+ const joinUrl = "/?" + joinParams.toString() + "#joinShahrplus";
  const personalizedHtml = html.replaceAll('href="/#joinShahrplus"', 'href="' + joinUrl + '"');
  return new Response(personalizedHtml,{headers:{"content-type":"text/html; charset=utf-8","cache-control":"public, max-age=300, s-maxage=900","x-content-type-options":"nosniff"}});
 }
