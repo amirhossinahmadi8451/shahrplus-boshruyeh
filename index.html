@@ -947,7 +947,7 @@ function renderStores() {
 }
 
 
-function showProduct(id) {
+function showProduct(id, updateHash = true) {
   const product = allProducts.find(item => item.id === id);
   if (!product) return;
   const store = allStores.find(item => item.id === product.store_id);
@@ -969,7 +969,11 @@ function showProduct(id) {
   const close = document.createElement("button");
   close.type = "button"; close.textContent = "بستن";
   close.style.cssText = "border:0;border-radius:99px;padding:9px 15px;background:#edf0e9;color:#234b39;cursor:pointer";
-  close.addEventListener("click",()=>overlay.remove());
+  function closeProductDetail() {
+    overlay.remove();
+    if (/^#product-[0-9a-f-]{36}$/i.test(location.hash)) history.replaceState(null,"",location.pathname+location.search);
+  }
+  close.addEventListener("click",closeProductDetail);
   header.append(label,close); panel.appendChild(header);
   const title = document.createElement("h2");
   title.textContent = product.name || "محصول یا خدمت";
@@ -1012,6 +1016,27 @@ function showProduct(id) {
   }
   addLink("تماس برای سفارش",phone.length>=8?"tel:"+phone:"",true);
   addLink("سفارش در واتساپ",waNumber.length>=10?"https://wa.me/"+waNumber:"",true);
+  const shareButton=document.createElement("button");
+  shareButton.type="button"; shareButton.textContent="اشتراک‌گذاری این محصول";
+  shareButton.style.cssText="border:1px solid #d9e1d8;border-radius:99px;padding:11px 16px;background:#fff;color:#234b39;font-weight:bold;cursor:pointer";
+  shareButton.addEventListener("click",async()=>{
+    const shareUrl=new URL(location.pathname || "/",location.origin);
+    shareUrl.search=location.search;
+    shareUrl.hash="product-"+product.id;
+    const shareData={title:(product.name || "محصول")+" | شهرپلاس",text:"مشاهده "+(product.name || "این محصول")+" در شهرپلاس بشرویه",url:shareUrl.href};
+    if(navigator.share) {
+      try { await navigator.share(shareData); return; } catch(error) { if(error && error.name==="AbortError") return; }
+    }
+    try {
+      if(navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(shareUrl.href);
+        shareButton.textContent="لینک کپی شد";
+        return;
+      }
+    } catch(error) {}
+    window.prompt("لینک اختصاصی محصول را کپی کنید:",shareUrl.href);
+  });
+  actions.appendChild(shareButton);
   if(store) {
     const storeButton=document.createElement("button");
     storeButton.type="button";storeButton.textContent="مشاهده ویترین فروشنده";
@@ -1024,8 +1049,9 @@ function showProduct(id) {
     note.style.cssText="font-size:12px;color:#8a6f43";panel.appendChild(note);
   }
   panel.appendChild(actions);
-  overlay.addEventListener("click",event=>{if(event.target===overlay)overlay.remove();});
+  overlay.addEventListener("click",event=>{if(event.target===overlay)closeProductDetail();});
   document.body.appendChild(overlay);
+  if(updateHash && location.hash!=="#product-"+product.id) history.replaceState(null,"",location.pathname+location.search+"#product-"+product.id);
   close.focus();
 }
 
@@ -1189,6 +1215,15 @@ function openBusinessFromHash() {
   if (match) showStore(match[1], false);
 }
 
+function openProductFromHash() {
+  const match = location.hash.match(/^#product-([0-9a-f-]{36})$/i);
+  if (match) showProduct(match[1], false);
+  else {
+    const overlay=document.getElementById("productDetailOverlay");
+    if(overlay) overlay.remove();
+  }
+}
+
 async function loadApprovedCommunityReports() {
   const target = $("approvedCommunityReportList");
   if (!target) return;
@@ -1258,6 +1293,7 @@ async function loadPublicData() {
 
     renderStores();
     openBusinessFromHash();
+    openProductFromHash();
 
     showMessage(
       "dataStatus",
@@ -1305,6 +1341,7 @@ $("filters").addEventListener("click", event => {
 });
 
 window.addEventListener("hashchange", openBusinessFromHash);
+window.addEventListener("hashchange", openProductFromHash);
 
 $("communityReportForm").addEventListener("submit", submitCommunityReport);
 
