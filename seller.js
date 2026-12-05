@@ -10,6 +10,7 @@
     button.id = "openSellerRegistration";
     button.className = "member-btn";
     button.textContent = "معرفی کسب‌وکار";
+    button.setAttribute("aria-label", "ثبت رایگان معرفی کسب‌وکار در شهرپلاس");
     button.addEventListener("click", openModal);
     header.insertBefore(button, header.firstChild);
   }
@@ -21,22 +22,22 @@
     '<div class="modal">',
     '<button class="close" type="button" id="sellerClose">×</button>',
     '<h3 id="sellerHeading">معرفی کسب‌وکار در شهرپلاس</h3>',
-    '<p class="muted" id="sellerIntro">محصول یا خدماتت را به مردم بشرویه معرفی کن؛ حتی اگر مغازه نداری.</p>',
+    '<p class="muted" id="sellerIntro">محصول یا خدماتت را به مردم بشرویه معرفی کن؛ حتی اگر مغازه نداری. ثبت درخواست معرفی اولیه رایگان است.</p>',
     '<div id="sellerNameField"><label for="sellerOwnerName">نام و نام خانوادگی صاحب فروشگاه</label><input class="field" id="sellerOwnerName" maxlength="100" placeholder="نام صاحب فروشگاه"></div>',
     '<label for="sellerAccountEmail">ایمیل حساب</label><input class="field" id="sellerAccountEmail" type="email" autocomplete="email" placeholder="ایمیل">',
     '<label for="sellerAccountPassword">رمز عبور</label><input class="field" id="sellerAccountPassword" type="password" placeholder="حداقل ۶ کاراکتر">',
     '<div class="notice" style="margin-top:14px">',
-    '<h4>اطلاعات کسب‌وکار</h4>',
+    '<h4>معرفی کسب‌وکار</h4><p class="muted">فقط اطلاعات ضروری را وارد کن. داشتن مغازه یا وب‌سایت لازم نیست؛ صفحه اینستاگرام و عکس هم اختیاری است.</p>',
     '<label for="sellerBusinessType">نوع فعالیت</label><select class="field" id="sellerBusinessType"><option value="home">کسب‌وکار خانگی</option><option value="online">فروشگاه یا خدمات آنلاین</option><option value="physical">فروشگاه حضوری</option></select>',
-    '<label for="sellerBusinessName">نام فروشگاه</label><input class="field" id="sellerBusinessName" maxlength="120" placeholder="نام فروشگاه">',
+    '<label for="sellerBusinessName">نام کسب‌وکار یا عنوانی که مشتری‌ها می‌شناسند</label><input class="field" id="sellerBusinessName" maxlength="120" placeholder="نام فروشگاه">',
     '<label for="sellerBusinessCategory">دسته‌بندی فعالیت</label><select class="field" id="sellerBusinessCategory"><option value="">انتخاب کنید</option><option>غذا و محصولات خانگی</option><option>کیک و شیرینی</option><option>پوشاک و اکسسوری</option><option>زیبایی و مراقبت</option><option>صنایع‌دستی و هنری</option><option>آموزش و مشاوره</option><option>طراحی و خدمات دیجیتال</option><option>فروش آنلاین</option><option>سوپرمارکت و مواد غذایی</option><option>خدمات فنی</option><option>سلامت و درمان</option><option>خانه و ساختمان</option><option>خدمات خودرو</option><option>سایر</option></select>',
     '<label for="sellerBusinessAddress">نشانی یا محدوده فعالیت <span class="muted">(اختیاری برای کسب‌وکارهای خانگی و آنلاین)</span></label><textarea class="field" id="sellerBusinessAddress" rows="2" maxlength="500" placeholder="مثلاً ارسال از منزل در بشرویه یا محدوده تحویل سفارش"></textarea>',
-    '<label for="sellerBusinessPhone">شماره تماس یا سفارش</label><input class="field" id="sellerBusinessPhone" type="tel" maxlength="30" placeholder="شماره‌ای برای ارتباط مشتری">',
+    '<label for="sellerBusinessPhone">شماره تماس یا سفارش <span class="muted">(حداقل یکی از تماس یا واتساپ)</span></label><input class="field" id="sellerBusinessPhone" type="tel" maxlength="30" placeholder="شماره‌ای برای ارتباط مشتری">',
     '<label for="sellerWhatsappPhone">شماره واتساپ (اختیاری)</label><input class="field" id="sellerWhatsappPhone" type="tel" maxlength="30" placeholder="مثلاً ۰۹۱۲...">',
     '<label for="sellerInstagramUrl">صفحه اینستاگرام (اختیاری)</label><input class="field" id="sellerInstagramUrl" maxlength="160" placeholder="@your_page یا لینک صفحه">',
     '<label for="sellerBusinessDescription">معرفی کوتاه</label><textarea class="field" id="sellerBusinessDescription" rows="3" maxlength="1000" placeholder="کالاها یا خدمات فروشگاه"></textarea>',
     '<label for="sellerBusinessPhoto">عکس فروشگاه یا تابلو (حداکثر ۵ مگابایت)</label><input class="field" id="sellerBusinessPhoto" type="file" accept="image/jpeg,image/png,image/webp">',
-    '<p class="muted">درخواست شما ابتدا برای بررسی مدیریت ارسال می‌شود.</p>',
+    '<p class="muted">درخواست پس از بررسی مدیریت منتشر می‌شود. ثبت معرفی اولیه رایگان است و به معنی خرید عضویت پولی شهرپلاس نیست.</p>',
     '</div>',
     '<button class="btn" id="sellerApplicationSubmit" style="width:100%">ساخت حساب و ارسال درخواست</button>',
     '<button class="member-btn" id="sellerModeToggle" style="width:100%;margin-top:10px">قبلاً حساب ساخته‌ام؛ ورود</button>',
@@ -47,6 +48,8 @@
   const introduceBusinessButton = $("introduceBusinessButton");
   if (introduceBusinessButton) introduceBusinessButton.addEventListener("click", openModal);
   $("sellerClose").addEventListener("click", closeModal);
+  modal.addEventListener("click", function (event) { if (event.target === modal) closeModal(); });
+  document.addEventListener("keydown", function (event) { if (event.key === "Escape" && modal.style.display === "flex") closeModal(); });
   $("sellerModeToggle").addEventListener("click", toggleMode);
   $("sellerApplicationSubmit").addEventListener("click", submitApplication);
 
@@ -54,6 +57,14 @@
     if (typeof showMessage === "function") showMessage("sellerApplicationMessage", text, !!error);
     else $("sellerApplicationMessage").textContent = text;
   }
+  function normalizeDigits(value) {
+    return String(value || "").replace(/[۰-۹٠-٩]/g, function (digit) {
+      const fa = "۰۱۲۳۴۵۶۷۸۹".indexOf(digit);
+      return String(fa >= 0 ? fa : "٠١٢٣٤٥٦٧٨٩".indexOf(digit));
+    });
+  }
+  function normalizePhone(value) { return normalizeDigits(value).replace(/[\s()-]/g, ""); }
+
   function openModal() {
     authMode = "signup";
     updateMode();
@@ -125,7 +136,10 @@
       }
 
       if (!businessName || !category) return message("نام کسب‌وکار و دسته‌بندی را وارد کنید.", true);
-      if (!phone && !whatsappPhone) return message("برای ارتباط مشتری، شماره تماس یا واتساپ را وارد کنید.", true);
+      const normalizedPhone = normalizePhone(phone);
+      const normalizedWhatsapp = normalizePhone(whatsappPhone);
+      if (!normalizedPhone && !normalizedWhatsapp) return message("برای ارتباط مشتری، شماره تماس یا واتساپ را وارد کنید.", true);
+      if ((normalizedPhone && !/^\\+?[0-9]{10,15}$/.test(normalizedPhone)) || (normalizedWhatsapp && !/^\\+?[0-9]{10,15}$/.test(normalizedWhatsapp))) return message("شماره تماس و واتساپ باید با ۱۰ تا ۱۵ رقم معتبر وارد شوند.", true);
       if (instagramUrl && !/^(@?[a-zA-Z0-9._]{1,30}|https?:\/\/(www\.)?instagram\.com\/[a-zA-Z0-9._]+\/?$)/i.test(instagramUrl)) return message("آدرس اینستاگرام معتبر نیست؛ نام کاربری یا لینک صفحه را وارد کنید.", true);
       if (photo && (!["image/jpeg","image/png","image/webp"].includes(photo.type) || photo.size > 5 * 1024 * 1024)) return message("عکس باید JPG یا PNG یا WEBP و حداکثر ۵ مگابایت باشد.", true);
 
@@ -167,8 +181,8 @@
         category,
         city: "بشرویه",
         address: address || null,
-        phone: phone || null,
-        whatsapp_phone: whatsappPhone || null,
+        phone: normalizedPhone || null,
+        whatsapp_phone: normalizedWhatsapp || null,
         instagram_url: instagramUrl ? (instagramUrl.startsWith("@") ? "https://instagram.com/" + instagramUrl.slice(1) : instagramUrl.startsWith("http") ? instagramUrl : "https://instagram.com/" + instagramUrl) : null,
         description,
         photo_path: photoPath,
