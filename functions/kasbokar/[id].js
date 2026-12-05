@@ -6,6 +6,23 @@ const esc = (value = "") => String(value).replace(/[&<>"']/g, c => ({
   "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
 }[c]));
 const plain = (value = "") => String(value).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+async function signProductPhoto(path) {
+  if (!path) return "";
+  const encoded = String(path).split("/").map(encodeURIComponent).join("/");
+  try {
+    const response = await fetch(SUPABASE_URL + "/storage/v1/object/sign/store-photos/" + encoded, {
+      method:"POST",
+      headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+SUPABASE_KEY,"Content-Type":"application/json"},
+      body:JSON.stringify({expiresIn:3600})
+    });
+    if (!response.ok) return "";
+    const data = await response.json();
+    const signed = data.signedURL || data.signedUrl || "";
+    if (!signed) return "";
+    return signed.startsWith("http") ? signed :
+      signed.startsWith("/storage/v1/") ? SUPABASE_URL + signed : SUPABASE_URL + "/storage/v1" + signed;
+  } catch (_) { return ""; }
+}
 const jsonLd = value => JSON.stringify(value).replace(/</g, "\\u003c");
 
 function page({title, description, canonical, body, schema}) {
@@ -61,6 +78,7 @@ export async function onRequestGet({params}) {
   } catch (error) {
     console.warn("Store product catalog unavailable:",error);
   }
+  await Promise.all(products.map(async function(p){ p.photo_url = await signProductPhoto(p.photo_path); }));
   const name = plain(s.name) || "کسب‌وکار محلی";
   const category = plain(s.category);
   const city = plain(s.city) || "بشرویه";
@@ -74,7 +92,7 @@ export async function onRequestGet({params}) {
     s.instagram_url ? '<a class="btn alt" rel="nofollow noopener" href="'+esc(s.instagram_url)+'">اینستاگرام</a>' : ""
   ].filter(Boolean).join("");
   const productCards = products.map(function(p) {
-    const photo = p.photo_path ? SUPABASE_URL + "/storage/v1/object/public/store-photos/" + String(p.photo_path).split("/").map(encodeURIComponent).join("/") : "";
+    const photo = p.photo_url || "";
     const price = p.price_toman !== null ? Number(p.price_toman).toLocaleString("fa-IR") + " تومان" : plain(p.price_label) || "قیمت توافقی";
     return '<a class="product-card" href="'+SITE+'/mahsool/'+encodeURIComponent(p.id)+'">' +
       (photo ? '<img src="'+esc(photo)+'" alt="'+esc(p.name)+'" loading="lazy">' : '') +
