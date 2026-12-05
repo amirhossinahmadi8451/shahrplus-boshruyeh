@@ -912,7 +912,7 @@ function renderStores() {
       '<h3>'+safe(product.name)+'</h3><p class="store-category">'+safe(store ? store.name : "کسب‌وکار بشرویه")+'</p>'+
       '<p>'+safe(product.description || "برای دریافت جزئیات و سفارش، صفحه محصول را ببین.")+'</p>'+
       '<strong class="home-product-price">'+safe(price)+'</strong>'+
-      '<div class="store-contact-actions"><a href="/mahsool/'+encodeURIComponent(product.id)+'">جزئیات و سفارش</a>'+
+      '<div class="store-contact-actions"><button type="button" data-product-id="'+safe(product.id)+'">جزئیات و سفارش</button>'+
       (store ? '<button type="button" data-store-id="'+safe(store.id)+'">ویترین فروشنده</button>' : '')+
       '</div></article>';
   }
@@ -938,6 +938,81 @@ function renderStores() {
     ? groupedMarkup
     : '<div class="empty">'+(resultCounts.all ? "در این گروه هنوز نتیجه‌ای نیست؛ گروه دیگری را انتخاب کن." : homeQuery ? "موردی با این مشخصات پیدا نشد؛ جست‌وجو را پاک کن یا دسته دیگری را ببین." : "هنوز محصول یا کسب‌وکار تأییدشده‌ای منتشر نشده؛ اولین نفر باش و کسب‌وکارت را معرفی کن.")+'</div>';
   $("storeList").innerHTML = physicalStores.length ? physicalStores.map(store => card(store,false)).join("") : '<div class="empty">برای این دسته‌بندی فروشگاه حضوری‌ای پیدا نشد.</div>';
+}
+
+
+function showProduct(id) {
+  const product = allProducts.find(item => item.id === id);
+  if (!product) return;
+  const store = allStores.find(item => item.id === product.store_id);
+  const previous = document.getElementById("productDetailOverlay");
+  if (previous) previous.remove();
+  const overlay = document.createElement("div");
+  overlay.id = "productDetailOverlay";
+  overlay.style.cssText = "position:fixed;inset:0;z-index:1100;background:#071b16cc;display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto";
+  const panel = document.createElement("section");
+  panel.setAttribute("role","dialog");
+  panel.setAttribute("aria-modal","true");
+  panel.setAttribute("aria-label","جزئیات محصول یا خدمت");
+  panel.style.cssText = "width:100%;max-width:560px;max-height:90vh;overflow:auto;background:#fffefa;border:1px solid #e5dfcf;border-radius:24px;padding:clamp(20px,4vw,30px);box-shadow:0 25px 80px #0005;color:#19352c";
+  const header = document.createElement("div");
+  header.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:12px";
+  const label = document.createElement("span");
+  label.textContent = "جزئیات در بازار شهرپلاس";
+  label.style.cssText = "font-size:12px;color:#987b42;font-weight:bold";
+  const close = document.createElement("button");
+  close.type = "button"; close.textContent = "بستن";
+  close.style.cssText = "border:0;border-radius:99px;padding:9px 15px;background:#edf0e9;color:#234b39;cursor:pointer";
+  close.addEventListener("click",()=>overlay.remove());
+  header.append(label,close); panel.appendChild(header);
+  const title = document.createElement("h2");
+  title.textContent = product.name || "محصول یا خدمت";
+  title.style.cssText = "font-size:clamp(23px,5vw,30px);line-height:1.7;margin:20px 0 5px;color:#10382d";
+  panel.appendChild(title);
+  const meta = document.createElement("p");
+  meta.textContent = [product.category || "محلی",store ? store.name : "کسب‌وکار بشرویه"].join(" · ");
+  meta.style.cssText = "font-size:12px;color:#78877f;margin:0 0 14px";
+  panel.appendChild(meta);
+  const description = document.createElement("p");
+  description.textContent = product.description || "برای دریافت جزئیات بیشتر با ارائه‌دهنده تماس بگیر.";
+  description.style.cssText = "font-size:14px;line-height:2.1;color:#52645a";
+  panel.appendChild(description);
+  const price = document.createElement("strong");
+  price.textContent = product.price_toman !== null && product.price_toman !== undefined
+    ? Number(product.price_toman).toLocaleString("fa-IR")+" تومان"
+    : product.price_label || "قیمت توافقی";
+  price.style.cssText = "display:block;margin:16px 0;padding:13px 15px;border-radius:14px;background:#f5f1e5;color:#765f31;font-size:18px";
+  panel.appendChild(price);
+  const actions = document.createElement("div");
+  actions.style.cssText = "display:flex;flex-wrap:wrap;gap:9px;margin-top:18px";
+  const digits = value => String(value || "").replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));
+  const phone = digits(store && store.phone).replace(/[^0-9+]/g,"");
+  const whatsapp = digits(store && (store.whatsapp_phone || store.phone)).replace(/[^0-9]/g,"");
+  const waNumber = whatsapp.startsWith("0") ? "98"+whatsapp.slice(1) : whatsapp;
+  function addLink(text,href,primary) {
+    if(!href) return;
+    const link=document.createElement("a"); link.href=href; link.textContent=text;
+    link.style.cssText="display:inline-flex;align-items:center;justify-content:center;text-decoration:none;border-radius:99px;padding:11px 16px;background:"+(primary?"#174d3a":"#edf2eb")+";color:"+(primary?"#fff":"#234b39")+";font-size:13px;font-weight:bold";
+    if(href.startsWith("http")){link.target="_blank";link.rel="noopener noreferrer";}
+    actions.appendChild(link);
+  }
+  addLink("تماس برای سفارش",phone.length>=8?"tel:"+phone:"",true);
+  addLink("سفارش در واتساپ",waNumber.length>=10?"https://wa.me/"+waNumber:"",true);
+  if(store) {
+    const storeButton=document.createElement("button");
+    storeButton.type="button";storeButton.textContent="مشاهده ویترین فروشنده";
+    storeButton.style.cssText="border:1px solid #d9e1d8;border-radius:99px;padding:11px 16px;background:#fff;color:#234b39;font-weight:bold;cursor:pointer";
+    storeButton.addEventListener("click",()=>{overlay.remove();showStore(store.id);});
+    actions.appendChild(storeButton);
+  }
+  if(!actions.children.length) {
+    const note=document.createElement("p");note.textContent="راه ارتباطی این فروشنده هنوز ثبت نشده است.";
+    note.style.cssText="font-size:12px;color:#8a6f43";panel.appendChild(note);
+  }
+  panel.appendChild(actions);
+  overlay.addEventListener("click",event=>{if(event.target===overlay)overlay.remove();});
+  document.body.appendChild(overlay);
+  close.focus();
 }
 
 function showStore(id, updateHash = true) {
@@ -1206,6 +1281,8 @@ window.addEventListener("hashchange", openBusinessFromHash);
 $("communityReportForm").addEventListener("submit", submitCommunityReport);
 
 $("homeBusinessList").addEventListener("click", event => {
+  const productTarget = event.target.closest("[data-product-id]");
+  if (productTarget) { showProduct(productTarget.dataset.productId); return; }
   const target = event.target.closest("[data-store-id]");
   if (target) showStore(target.dataset.storeId);
 });
