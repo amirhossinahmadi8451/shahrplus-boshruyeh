@@ -861,7 +861,7 @@ function showStore(id, updateHash = true) {
   share.type="button"; share.textContent="اشتراک‌گذاری ویترین";
   share.style.cssText="border:1px solid #d9e1d8;border-radius:99px;padding:11px 16px;background:#fff;color:#234b39;font-weight:bold;cursor:pointer";
   share.addEventListener("click",async()=>{
-    const url=location.origin+location.pathname+location.search+"#business-"+store.id;
+    const url=location.origin+"/kasbokar/"+encodeURIComponent(store.id);
     try {
       if (navigator.share) await navigator.share({title:store.name+" | شهرپلاس",text:"ویترین "+store.name+" در شهرپلاس بشرویه",url});
       else if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(url); share.textContent="لینک کپی شد"; }
@@ -1783,7 +1783,7 @@ restoreAdminSession();
   }catch(e){dateNode.textContent="همراه هر روز بشرویه";}
 })();
 </script>
-<script src="./marketplace.js?v=20261205-socialshare1"></script>
+<script src="./marketplace.js?v=20261205-seopages1"></script>
 <script>
 (function () {
   const formatter = new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
