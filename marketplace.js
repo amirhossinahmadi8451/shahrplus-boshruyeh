@@ -181,7 +181,7 @@
         description:$id("spAdDescription").value.trim(),
         category:$id("spAdCategoryInput").value,
         ad_type:$id("spAdKind").value,
-        price_toman:rawPrice ? Number(rawPrice) : null,
+        price_toman:rawPrice ? Number(digits(rawPrice).replace(/[^0-9.]/g,"")) : null,
         contact_phone:digits($id("spAdPhone").value).trim(),
         whatsapp_phone:digits($id("spAdWhatsapp").value).trim() || null,
         city:"بشرویه",
@@ -211,6 +211,12 @@
     link.href = "#localMarketplace";
     link.innerHTML = '<span class="daily-hub-icon" aria-hidden="true">▤</span><span><strong>نیازمندی‌های بشرویه</strong><span>خریدوفروش و خدمات همشهری‌ها</span></span>';
     dailyGrid.insertBefore(link,dailyGrid.children[2] || null);
+    const headerNav = document.querySelector(".header-actions");
+    if (headerNav && !document.getElementById("spMarketNav")) {
+      const navLink = document.createElement("a");
+      navLink.id = "spMarketNav"; navLink.href = "#localMarketplace"; navLink.textContent = "نیازمندی‌ها";
+      headerNav.insertBefore(navLink, headerNav.querySelector(".member-btn"));
+    }
   }
 
   // Admin review tab, integrated with the existing admin workspace.
@@ -227,7 +233,7 @@
   const baseShowAdminTab = window.showAdminTab;
   if (typeof baseShowAdminTab === "function") {
     window.showAdminTab = function(tab,button) {
-      if (tab !== "marketplaceAds") return baseShowAdminTab(tab,button);
+      if (tab !== "marketplaceAds") { window.__spAdminTab = null; return baseShowAdminTab(tab,button); }
       document.querySelectorAll(".tab").forEach(item => item.classList.remove("active"));
       (button || $id("spMarketplaceAdminTab")).classList.add("active");
       renderAdminAds();
