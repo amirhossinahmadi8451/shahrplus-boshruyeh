@@ -988,7 +988,7 @@ function showProduct(id) {
   const digits = value => String(value || "").replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));
   const phone = digits(store && store.phone).replace(/[^0-9+]/g,"");
   const whatsapp = digits(store && (store.whatsapp_phone || store.phone)).replace(/[^0-9]/g,"");
-  const waNumber = whatsapp.startsWith("0") ? "98"+whatsapp.slice(1) : whatsapp;
+  const waNumber = whatsapp.startsWith("0") ? "98"+whatsapp.slice(1) : whatsapp.startsWith("9") ? "98"+whatsapp : whatsapp;
   function addLink(text,href,primary) {
     if(!href) return;
     const link=document.createElement("a"); link.href=href; link.textContent=text;
