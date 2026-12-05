@@ -1275,6 +1275,9 @@ async function submitMemberAuth() {
         currentMemberUser = data.user;
         closeMemberAuth();
         await showMemberPanel();
+        if (typeof window.__shahrplusResumeMarketplaceAction === "function") {
+          await window.__shahrplusResumeMarketplaceAction();
+        }
       } else {
         memberAuthMode = "login";
         updateMemberAuthMode();
@@ -1297,6 +1300,9 @@ async function submitMemberAuth() {
         await window.showSellerPanel();
       } else {
         await showMemberPanel();
+      }
+      if (typeof window.__shahrplusResumeMarketplaceAction === "function") {
+        await window.__shahrplusResumeMarketplaceAction();
       }
     }
   } catch (error) {
