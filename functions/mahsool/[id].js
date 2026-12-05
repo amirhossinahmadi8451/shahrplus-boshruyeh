@@ -7,8 +7,23 @@ const esc = (value = "") => String(value).replace(/[&<>"']/g, c => ({
 }[c]));
 const plain = (value = "") => String(value).replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim();
 const jsonLd = value => JSON.stringify(value).replace(/</g,"\\u003c");
-const imageUrl = path => path ? SUPABASE_URL + "/storage/v1/object/public/store-photos/" +
-  String(path).split("/").map(encodeURIComponent).join("/") : "";
+async function signProductPhoto(path) {
+  if (!path) return "";
+  const encoded = String(path).split("/").map(encodeURIComponent).join("/");
+  try {
+    const response = await fetch(SUPABASE_URL + "/storage/v1/object/sign/store-photos/" + encoded, {
+      method:"POST",
+      headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+SUPABASE_KEY,"Content-Type":"application/json"},
+      body:JSON.stringify({expiresIn:3600})
+    });
+    if (!response.ok) return "";
+    const data = await response.json();
+    const signed = data.signedURL || data.signedUrl || "";
+    if (!signed) return "";
+    return signed.startsWith("http") ? signed :
+      signed.startsWith("/storage/v1/") ? SUPABASE_URL + signed : SUPABASE_URL + "/storage/v1" + signed;
+  } catch (_) { return ""; }
+}
 
 export async function onRequestGet({params}) {
   const id = String(params.id || "");
@@ -22,6 +37,7 @@ export async function onRequestGet({params}) {
   const rows = await response.json();
   if (!rows.length) return new Response("محصول پیدا نشد",{status:404,headers:{"content-type":"text/plain; charset=utf-8"}});
   const p = rows[0];
+  const photo = await signProductPhoto(p.photo_path);
   const storeUrl = SUPABASE_URL + "/rest/v1/public_stores?id=eq." + encodeURIComponent(p.store_id) +
     "&select=id,name,category,city,phone,whatsapp_phone,instagram_url&limit=1";
   const storeResponse = await fetch(storeUrl,{headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+SUPABASE_KEY}});
@@ -35,7 +51,6 @@ export async function onRequestGet({params}) {
   const city = plain(s.city) || "بشرویه";
   const price = p.price_toman !== null ? Number(p.price_toman).toLocaleString("fa-IR") + " تومان" : plain(p.price_label) || "قیمت توافقی";
   const canonical = SITE + "/mahsool/" + id;
-  const photo = imageUrl(p.photo_path);
   const title = name + " | " + storeName + " - شهرپلاس";
   const summary = (description + " | " + price + " | سفارش از " + storeName + " در " + city).slice(0,300);
   const contacts = [
