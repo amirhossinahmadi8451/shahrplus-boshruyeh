@@ -59,6 +59,10 @@ footer{text-align:center;color:#829087;font-size:12px;padding:24px}
 <section class="bottom"><h2>وقتشه مشتری‌های بشرویه راحت‌تر پیدات کنند.</h2><p>معرفی اولیه کسب‌وکار در شهرپلاس رایگان است؛ برای شروع نیازی به مغازه یا وب‌سایت جداگانه نداری.</p><a class="btn" href="/#joinShahrplus">ثبت معرفی کسب‌وکار</a></section>
 </main><footer>شهرپلاس؛ بازار و ویترین کسب‌وکارهای بشرویه</footer>
 </body></html>`;
-export async function onRequestGet() {
- return new Response(html,{headers:{"content-type":"text/html; charset=utf-8","cache-control":"public, max-age=300, s-maxage=900","x-content-type-options":"nosniff"}});
+export async function onRequestGet({request}) {
+ const invite = new URL(request.url).searchParams.get("invite") || "";
+ const validInvite = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(invite) ? invite : "";
+ const joinUrl = "/?invite=" + encodeURIComponent(validInvite) + "#joinShahrplus";
+ const personalizedHtml = html.replaceAll('href="/#joinShahrplus"', 'href="' + joinUrl + '"');
+ return new Response(personalizedHtml,{headers:{"content-type":"text/html; charset=utf-8","cache-control":"public, max-age=300, s-maxage=900","x-content-type-options":"nosniff"}});
 }
