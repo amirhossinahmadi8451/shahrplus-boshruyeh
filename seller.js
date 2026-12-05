@@ -1065,7 +1065,7 @@
       const category=productCategory.value.trim(), priceRaw=productPrice.value.trim();
       const priceLabel=productPriceLabel.value.trim(), photo=productPhoto.files && productPhoto.files[0];
       if(name.length<2){productMessage.textContent="نام محصول باید حداقل ۲ نویسه باشد.";return;}
-      if(priceRaw && (!/^\\d+$/.test(priceRaw) || !Number.isSafeInteger(Number(priceRaw)))){productMessage.textContent="قیمت را به‌صورت عدد صحیح تومان وارد کنید.";return;}
+      if(priceRaw && (!/^\d+$/.test(priceRaw) || !Number.isSafeInteger(Number(priceRaw)))){productMessage.textContent="قیمت را به‌صورت عدد صحیح تومان وارد کنید.";return;}
       if(photo && (!["image/jpeg","image/png","image/webp"].includes(photo.type)||photo.size>5*1024*1024)){productMessage.textContent="عکس باید JPG یا PNG یا WEBP و حداکثر ۵ مگابایت باشد.";return;}
       productSave.disabled=true; productMessage.textContent="در حال ثبت محصول...";
       let photoPath=null;
