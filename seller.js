@@ -31,12 +31,14 @@
     '<label for="sellerBusinessType">نوع فعالیت</label><select class="field" id="sellerBusinessType"><option value="home">کسب‌وکار خانگی</option><option value="online">فروشگاه یا خدمات آنلاین</option><option value="physical">فروشگاه حضوری</option></select>',
     '<label for="sellerBusinessName">نام کسب‌وکار یا عنوانی که مشتری‌ها می‌شناسند</label><input class="field" id="sellerBusinessName" maxlength="120" placeholder="نام فروشگاه">',
     '<label for="sellerBusinessCategory">دسته‌بندی فعالیت</label><select class="field" id="sellerBusinessCategory"><option value="">انتخاب کنید</option><option>غذا و محصولات خانگی</option><option>کیک و شیرینی</option><option>پوشاک و اکسسوری</option><option>زیبایی و مراقبت</option><option>صنایع‌دستی و هنری</option><option>آموزش و مشاوره</option><option>طراحی و خدمات دیجیتال</option><option>فروش آنلاین</option><option>سوپرمارکت و مواد غذایی</option><option>خدمات فنی</option><option>سلامت و درمان</option><option>خانه و ساختمان</option><option>خدمات خودرو</option><option>سایر</option></select>',
-    '<label for="sellerBusinessAddress">نشانی یا محدوده فعالیت <span class="muted">(اختیاری برای کسب‌وکارهای خانگی و آنلاین)</span></label><textarea class="field" id="sellerBusinessAddress" rows="2" maxlength="500" placeholder="مثلاً ارسال از منزل در بشرویه یا محدوده تحویل سفارش"></textarea>',
     '<label for="sellerBusinessPhone">شماره تماس یا سفارش <span class="muted">(حداقل یکی از تماس یا واتساپ)</span></label><input class="field" id="sellerBusinessPhone" type="tel" maxlength="30" placeholder="شماره‌ای برای ارتباط مشتری">',
     '<label for="sellerWhatsappPhone">شماره واتساپ (اختیاری)</label><input class="field" id="sellerWhatsappPhone" type="tel" maxlength="30" placeholder="مثلاً ۰۹۱۲...">',
+    '<details class="seller-extra-fields"><summary>اطلاعات تکمیلی ویترین <span>اختیاری؛ بعداً هم قابل تکمیل است</span></summary>',
+    '<label for="sellerBusinessAddress">نشانی یا محدوده فعالیت <span class="muted">(اختیاری)</span></label><textarea class="field" id="sellerBusinessAddress" rows="2" maxlength="500" placeholder="مثلاً ارسال از منزل در بشرویه یا محدوده تحویل سفارش"></textarea>',
     '<label for="sellerInstagramUrl">صفحه اینستاگرام (اختیاری)</label><input class="field" id="sellerInstagramUrl" maxlength="160" placeholder="@your_page یا لینک صفحه">',
-    '<label for="sellerBusinessDescription">معرفی کوتاه</label><textarea class="field" id="sellerBusinessDescription" rows="3" maxlength="1000" placeholder="کالاها یا خدمات فروشگاه"></textarea>',
-    '<label for="sellerBusinessPhoto">عکس فروشگاه یا تابلو (حداکثر ۵ مگابایت)</label><input class="field" id="sellerBusinessPhoto" type="file" accept="image/jpeg,image/png,image/webp">',
+    '<label for="sellerBusinessDescription">معرفی کوتاه (اختیاری)</label><textarea class="field" id="sellerBusinessDescription" rows="3" maxlength="1000" placeholder="کالاها یا خدمات فروشگاه"></textarea>',
+    '<label for="sellerBusinessPhoto">عکس فروشگاه یا تابلو (اختیاری، حداکثر ۵ مگابایت)</label><input class="field" id="sellerBusinessPhoto" type="file" accept="image/jpeg,image/png,image/webp">',
+    '</details>'
     '<p class="muted">درخواست پس از بررسی مدیریت منتشر می‌شود. ثبت معرفی اولیه رایگان است و به معنی خرید عضویت پولی شهرپلاس نیست.</p>',
     '</div>',
     '<button class="btn" id="sellerApplicationSubmit" style="width:100%">ساخت حساب و ارسال درخواست</button>',
@@ -44,6 +46,9 @@
     '<div id="sellerApplicationMessage" class="data-status" aria-live="polite"></div>',
     '</div>'
   ].join("");
+  const onboardingStyle = document.createElement("style");
+  onboardingStyle.textContent = ".seller-extra-fields{margin:14px 0;border:1px solid #e8e5dc;border-radius:14px;background:#faf9f5;padding:12px 14px}.seller-extra-fields summary{cursor:pointer;font-weight:700;color:#244b39;font-size:13px;list-style:none}.seller-extra-fields summary::-webkit-details-marker{display:none}.seller-extra-fields summary:after{content:'＋';float:left;color:#98783c}.seller-extra-fields[open] summary:after{content:'−'}.seller-extra-fields summary span{display:block;font-size:10px;font-weight:400;color:#7b887f;margin-top:3px}.seller-extra-fields label{display:block;margin-top:12px}";
+  document.head.appendChild(onboardingStyle);
   document.body.appendChild(modal);
   const introduceBusinessButton = $("introduceBusinessButton");
   const founderApplyButton = $("founderApplyButton");
