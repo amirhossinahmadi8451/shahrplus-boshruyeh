@@ -430,6 +430,46 @@ footer strong{color:#f0d9a7;font-size:17px}
 .today-discount-card button:hover{background:#23745a}
 @media(max-width:480px){.today-discounts{padding:17px}.today-discount-card{padding:15px}}
 
+
+/* Mobile modal layout correction */
+.modal-bg{
+  box-sizing:border-box;
+  padding:12px;
+  overflow-x:hidden;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+}
+.modal,.modal *{box-sizing:border-box}
+.modal{
+  width:100%;
+  max-width:430px;
+  min-width:0;
+  max-height:calc(100vh - 24px);
+  max-height:calc(100dvh - 24px);
+  overflow-x:hidden;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  overflow-wrap:anywhere;
+}
+.modal .field{
+  display:block;
+  width:100%;
+  max-width:100%;
+  min-width:0;
+}
+.modal textarea{resize:vertical}
+@media(max-width:600px){
+  .modal-bg{padding:10px;align-items:center;justify-content:center}
+  .modal{width:100%;max-width:430px;max-height:calc(100vh - 20px);max-height:calc(100dvh - 20px);padding:20px 17px;border-radius:20px}
+  .modal h3{font-size:19px;line-height:1.7;padding-left:28px}
+  .modal p{font-size:13px;line-height:2}
+  .modal label{display:block;margin-top:12px;font-size:13px}
+  .modal .field{padding:12px 13px;font-size:14px}
+  .modal .notice{padding:16px;margin-top:12px}
+  .modal button{max-width:100%;white-space:normal;line-height:1.8}
+}
+
 </style>
 </head>
 <body>
