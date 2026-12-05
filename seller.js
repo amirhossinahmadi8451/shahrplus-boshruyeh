@@ -977,6 +977,15 @@
     const productSave = sellerText("button", "ثبت محصول برای بررسی", productCard);
     productSave.type = "button"; productSave.className = "btn";
     const productMessage = sellerText("div", "", productCard); productMessage.className = "data-status";
+    let editingProductId = null;
+    const productCancel = sellerText("button", "انصراف از ویرایش", productCard);
+    productCancel.type = "button"; productCancel.className = "member-btn"; productCancel.style.display = "none";
+    productCancel.addEventListener("click", function(){
+      editingProductId = null; productName.value = ""; productCategory.value = ""; productDescription.value = "";
+      productPrice.value = ""; productPriceLabel.value = ""; productPhoto.value = "";
+      productSave.textContent = "ثبت محصول برای بررسی"; productCancel.style.display = "none";
+      productMessage.textContent = "ویرایش لغو شد.";
+    });
     sellerText("h4", "محصولات ثبت‌شده شما", productCard).style.cssText = "margin:20px 0 8px;color:#234b37";
     const productList = sellerText("div", "در حال دریافت محصولات...", productCard);
     productList.style.cssText = "display:grid;gap:10px";
@@ -1041,6 +1050,18 @@
             } catch(error) { if(error && error.name!=="AbortError") window.prompt("لینک محصول:",url); }
           });
         } else if (item.status === "pending" || item.status === "rejected") {
+          if (item.status === "pending") {
+            const edit = sellerText("button", "ویرایش اطلاعات", card);
+            edit.type = "button"; edit.className = "member-btn";
+            edit.addEventListener("click", function(){
+              editingProductId = item.id; productName.value = item.name || ""; productCategory.value = item.category || "";
+              productDescription.value = item.description || ""; productPrice.value = item.price_toman == null ? "" : String(item.price_toman);
+              productPriceLabel.value = item.price_label || ""; productPhoto.value = "";
+              productSave.textContent = "ذخیره اصلاحات و ارسال دوباره"; productCancel.style.display = "inline-flex";
+              productMessage.textContent = "اطلاعات را اصلاح کنید؛ عکس قبلی حفظ می‌شود مگر اینکه عکس تازه‌ای انتخاب کنید.";
+              productCard.scrollIntoView({behavior:"smooth",block:"start"}); productName.focus();
+            });
+          }
           const remove = sellerText("button","حذف محصول",card);
           remove.type = "button"; remove.className = "member-btn"; remove.style.cssText = "margin-top:5px;color:#9a493e";
           remove.addEventListener("click",async function() {
@@ -1065,7 +1086,7 @@
       if(name.length<2){productMessage.textContent="نام محصول باید حداقل ۲ نویسه باشد.";return;}
       if(priceRaw && (!/^\d+$/.test(priceRaw) || !Number.isSafeInteger(Number(priceRaw)))){productMessage.textContent="قیمت را به‌صورت عدد صحیح تومان وارد کنید.";return;}
       if(photo && (!["image/jpeg","image/png","image/webp"].includes(photo.type)||photo.size>5*1024*1024)){productMessage.textContent="عکس باید JPG یا PNG یا WEBP و حداکثر ۵ مگابایت باشد.";return;}
-      productSave.disabled=true; productMessage.textContent="در حال ثبت محصول...";
+      productSave.disabled=true; productMessage.textContent=editingProductId ? "در حال ذخیره اصلاحات..." : "در حال ثبت محصول...";
       let photoPath=null;
       try {
         if(photo) {
@@ -1075,15 +1096,29 @@
           const uploaded=await client.storage.from("store-photos").upload(photoPath,photo,{cacheControl:"3600",upsert:false,contentType:photo.type});
           if(uploaded.error) throw uploaded.error;
         }
-        const saved=await client.from("store_products").insert({
-          store_id:store.id,owner_id:currentMemberUser.id,name,description:description||null,
-          category:category||null,price_toman:priceRaw?Number(priceRaw):null,
-          price_label:priceLabel||null,photo_path:photoPath,status:"pending"
-        }).select("id").single();
-        if(saved.error) throw saved.error;
+        if (editingProductId) {
+          const previous = (await client.from("store_products").select("photo_path").eq("id",editingProductId).eq("store_id",store.id).eq("status","pending").maybeSingle());
+          if (previous.error) throw previous.error;
+          if (!previous.data) throw new Error("pending_product_not_found");
+          const changed = await client.from("store_products").update({
+            name,description:description||null,category:category||null,price_toman:priceRaw?Number(priceRaw):null,
+            price_label:priceLabel||null,photo_path:photoPath || previous.data.photo_path,status:"pending"
+          }).eq("id",editingProductId).eq("store_id",store.id).eq("status","pending").select("id").maybeSingle();
+          if (changed.error || !changed.data) throw changed.error || new Error("product_not_updated");
+          if (photoPath && previous.data.photo_path) await client.storage.from("store-photos").remove([previous.data.photo_path]);
+          productMessage.textContent="✓ اصلاحات ذخیره شد و محصول دوباره در صف بررسی قرار گرفت.";
+          editingProductId=null; productSave.textContent="ثبت محصول برای بررسی"; productCancel.style.display="none";
+        } else {
+          const saved=await client.from("store_products").insert({
+            store_id:store.id,owner_id:currentMemberUser.id,name,description:description||null,
+            category:category||null,price_toman:priceRaw?Number(priceRaw):null,
+            price_label:priceLabel||null,photo_path:photoPath,status:"pending"
+          }).select("id").single();
+          if(saved.error) throw saved.error;
+          productMessage.textContent="✓ محصول ثبت شد و پس از تأیید مدیریت در ویترین نمایش داده می‌شود.";
+        }
         productName.value="";productCategory.value="";productDescription.value="";
         productPrice.value="";productPriceLabel.value="";productPhoto.value="";
-        productMessage.textContent="✓ محصول ثبت شد و پس از تأیید مدیریت در ویترین نمایش داده می‌شود.";
         await loadSellerProducts();
       } catch(error) {
         console.error("Product submission failed:",error);
