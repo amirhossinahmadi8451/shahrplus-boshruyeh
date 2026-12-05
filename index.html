@@ -457,6 +457,13 @@ footer strong{color:#f0d9a7;font-size:17px}
     </form>
   </section>
 
+  <section class="local-news" id="citizenVoice">
+    <div class="news-head">
+      <div><span class="news-kicker">COMMUNITY VOICE</span><h2>صدای مردم بشرویه</h2><p>گزارش‌هایی که شهروندان فرستاده‌اند و تحریریه شهرپلاس بررسی و تأیید کرده است.</p></div>
+    </div>
+    <div class="news-side" id="approvedCommunityReportList"><div class="empty">در حال دریافت گزارش‌های تأییدشده...</div></div>
+  </section>
+
   <section class="local-news" id="localNews">
     <div class="news-head">
       <div><span class="news-kicker">BOSHRUYEH LOCAL DESK</span><h2>خبرها و اطلاعیه‌های محلی</h2><p>چکیده خبرهای تازه شهرستان با تاریخ، توضیح و مسیر پیگیری منبع</p></div>
@@ -1027,6 +1034,31 @@ function showStore(id, updateHash = true) {
 function openBusinessFromHash() {
   const match = location.hash.match(/^#business-([0-9a-f-]{36})$/i);
   if (match) showStore(match[1], false);
+}
+
+async function loadApprovedCommunityReports() {
+  const target = $("approvedCommunityReportList");
+  if (!target) return;
+  try {
+    const {data,error} = await client.from("community_reports")
+      .select("id,title,summary,category,source_url,city,created_at")
+      .eq("status","approved")
+      .order("created_at",{ascending:false})
+      .limit(6);
+    if (error) throw error;
+    const reports = data || [];
+    target.innerHTML = reports.length ? reports.map(report => `
+      <article class="news-mini">
+        <strong>${safe(report.title)}</strong>
+        <span>${safe(report.category)} · ${safe(report.city)} · ${safe(new Date(report.created_at).toLocaleDateString("fa-IR"))}</span>
+        <span>${safe(report.summary)}</span>
+        ${report.source_url ? `<a href="${safe(report.source_url)}" target="_blank" rel="noopener noreferrer">مشاهده منبع ارسالی ←</a>` : ""}
+      </article>
+    `).join("") : '<div class="empty">هنوز گزارش تأییدشده‌ای ثبت نشده است. اولین گزارش را شما بفرستید.</div>';
+  } catch (error) {
+    console.error(error);
+    target.innerHTML = '<div class="empty">دریافت گزارش‌های شهروندی فعلاً ممکن نیست.</div>';
+  }
 }
 
 async function loadPublicData() {
@@ -1847,6 +1879,7 @@ async function restoreAdminSession() {
 
 renderCategories();
 loadPublicData();
+loadApprovedCommunityReports();
 restoreAdminSession();
 </script>
 <script src="./seller.js?v=20261205-referralpage1"></script>
