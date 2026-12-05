@@ -62,7 +62,7 @@ export async function onRequestGet({params}) {
     "image":photo ? [photo] : undefined,"sku":id,"url":canonical,
     "brand":{"@type":"Brand","name":storeName},
     "offers":{"@type":"Offer","url":canonical,"priceCurrency":"IRR",
-      "price":p.price_toman !== null ? String(p.price_toman) : undefined,
+      "price":p.price_toman !== null ? String(BigInt(p.price_toman) * 10n) : undefined,
       "availability":"https://schema.org/InStock","seller":{"@type":"LocalBusiness","name":storeName}}};
   const body = '<div class="kicker">محصول و خدمات بشرویه</div>'+
     (photo ? '<img src="'+esc(photo)+'" alt="'+esc(name)+'" style="width:100%;max-height:420px;object-fit:cover;border-radius:18px;margin:15px 0">' : '')+
