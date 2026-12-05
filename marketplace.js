@@ -99,7 +99,10 @@
   let myAdsMode = false;
 
   function digits(value) {
-    return String(value || "").replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d));
+    return String(value || "").replace(/[۰-۹٠-٩]/g, d => {
+      const fa = "۰۱۲۳۴۵۶۷۸۹".indexOf(d);
+      return String(fa >= 0 ? fa : "٠١٢٣٤٥٦٧٨٩".indexOf(d));
+    });
   }
   function phoneHref(value) {
     const p = digits(value).replace(/[^0-9+]/g, "");
@@ -146,12 +149,18 @@
     renderAds();
   }
 
-  function openAdModal() {
-    client.auth.getUser().then(({data,error}) => {
-      if (error || !data.user) { openMemberAuth(); return; }
+  async function openAdModal() {
+    try {
+      const {data,error} = await client.auth.getUser();
+      if (error) throw error;
+      if (!data.user) { openMemberAuth(); return; }
       $id("spAdModal").style.display = "flex";
       $id("spAdFormStatus").textContent = "آگهی پس از تأیید مدیریت نمایش داده می‌شود.";
-    });
+      $id("spAdFormStatus").style.background = "#e8f1e9";
+    } catch (error) {
+      console.error(error);
+      alert("بررسی ورود ناموفق بود. اتصال اینترنت را بررسی و دوباره تلاش کن.");
+    }
   }
   function closeAdModal() { $id("spAdModal").style.display = "none"; }
 
@@ -176,16 +185,22 @@
     try {
       const {data:auth,error:authError} = await client.auth.getUser();
       if (authError || !auth.user) throw new Error("ابتدا وارد حساب شهروندی شو.");
-      const rawPrice = $id("spAdPrice").value.trim();
+      const rawPrice = digits($id("spAdPrice").value).replace(/[^0-9]/g,"");
+      const parsedPrice = rawPrice ? Number(rawPrice) : null;
+      if (parsedPrice !== null && (!Number.isSafeInteger(parsedPrice) || parsedPrice < 0)) throw new Error("قیمت واردشده معتبر نیست.");
+      const phone = digits($id("spAdPhone").value).replace(/[\\s()-]/g,"");
+      const whatsapp = digits($id("spAdWhatsapp").value).replace(/[\\s()-]/g,"");
+      if (!/^\\+?[0-9]{10,15}$/.test(phone)) throw new Error("شماره تماس را با ۱۰ تا ۱۵ رقم وارد کن.");
+      if (whatsapp && !/^\\+?[0-9]{10,15}$/.test(whatsapp)) throw new Error("شماره واتساپ معتبر نیست.");
       const payload = {
         owner_id:auth.user.id,
         title:$id("spAdTitle").value.trim(),
         description:$id("spAdDescription").value.trim(),
         category:$id("spAdCategoryInput").value,
         ad_type:$id("spAdKind").value,
-        price_toman:rawPrice ? Number(digits(rawPrice).replace(/[^0-9.]/g,"")) : null,
-        contact_phone:digits($id("spAdPhone").value).trim(),
-        whatsapp_phone:digits($id("spAdWhatsapp").value).trim() || null,
+        price_toman:parsedPrice,
+        contact_phone:phone,
+        whatsapp_phone:whatsapp || null,
         city:"بشرویه",
         status:"pending"
       };
@@ -194,6 +209,7 @@
       $id("spAdForm").reset();
       $id("spAdFormStatus").textContent = "آگهی ثبت شد و برای بررسی مدیریت ارسال شد. پس از تأیید در بازار بشرویه نمایش داده می‌شود.";
       $id("spAdFormStatus").style.background = "#e8f1e9";
+      closeAdModal();
       await loadAds(true);
     } catch (error) {
       console.error(error);
@@ -229,6 +245,7 @@
     tab.className = "tab";
     tab.type = "button";
     tab.textContent = "نیازمندی‌ها";
+    tab.title = "بررسی و انتشار آگهی‌های محلی";
     tab.addEventListener("click",() => window.showAdminTab("marketplaceAds",tab));
     tabs.appendChild(tab);
   }
@@ -256,7 +273,7 @@
     if (error) { host.innerHTML = '<div class="empty">دریافت آگهی‌ها ناموفق بود: ' + safe(error.message) + '</div>'; return; }
     const pending = data || [];
     if (!pending.length) { host.innerHTML = '<div class="empty">هنوز آگهی‌ای ثبت نشده است.</div>'; return; }
-    host.innerHTML = pending.map(ad => '<article class="admin-item sp-ad-admin"><h3>' + safe(ad.title) + '</h3><p>نوع: ' + safe(types[ad.ad_type] || ad.ad_type) + ' · دسته: ' + safe(ad.category) + ' · وضعیت: ' + safe(ad.status) + '</p><p>' + safe(ad.description) + '</p><p>قیمت: ' + safe(money(ad.price_toman)) + ' · شهر: ' + safe(ad.city) + '</p><p>تماس: ' + safe(ad.contact_phone) + ' · واتساپ: ' + safe(ad.whatsapp_phone || "ثبت نشده") + '</p><p>تاریخ: ' + safe(new Date(ad.created_at).toLocaleString("fa-IR")) + '</p><div class="actions">' + (ad.status === "pending" ? '<button class="approve" data-sp-ad-id="' + safe(ad.id) + '" data-sp-ad-status="approved">تأیید و انتشار</button><button class="reject" data-sp-ad-id="' + safe(ad.id) + '" data-sp-ad-status="rejected">رد آگهی</button>' : '<button class="reject" data-sp-ad-id="' + safe(ad.id) + '" data-sp-ad-status="archived">خروج از انتشار</button>') + '</div></article>').join("");
+    host.innerHTML = pending.map(ad => '<article class="admin-item sp-ad-admin"><h3>' + safe(ad.title) + '</h3><p>نوع: ' + safe(types[ad.ad_type] || ad.ad_type) + ' · دسته: ' + safe(ad.category) + ' · وضعیت: ' + safe(statuses[ad.status] || ad.status) + '</p><p>' + safe(ad.description) + '</p><p>قیمت: ' + safe(money(ad.price_toman)) + ' · شهر: ' + safe(ad.city) + '</p><p>تماس: ' + safe(ad.contact_phone) + ' · واتساپ: ' + safe(ad.whatsapp_phone || "ثبت نشده") + '</p><p>تاریخ: ' + safe(new Date(ad.created_at).toLocaleString("fa-IR")) + '</p><div class="actions">' + (ad.status === "pending" ? '<button class="approve" data-sp-ad-id="' + safe(ad.id) + '" data-sp-ad-status="approved">تأیید و انتشار</button><button class="reject" data-sp-ad-id="' + safe(ad.id) + '" data-sp-ad-status="rejected">رد آگهی</button>' : '<button class="reject" data-sp-ad-id="' + safe(ad.id) + '" data-sp-ad-status="archived">خروج از انتشار</button>') + '</div></article>').join("");
   }
   $id("adminContent").addEventListener("click",async e => {
     const button = e.target.closest("[data-sp-ad-id]");
