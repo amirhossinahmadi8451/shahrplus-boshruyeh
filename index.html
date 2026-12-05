@@ -410,6 +410,26 @@ footer strong{color:#f0d9a7;font-size:17px}
  .header-actions .btn{display:none}
 }
 
+
+/* Today's verified discounts */
+.today-discounts{margin:26px 0 34px;padding:clamp(18px,3vw,28px);border:1px solid #e5dfcf;border-radius:24px;background:linear-gradient(135deg,#fffefa,#f1f5ed);box-shadow:0 12px 32px #102f2808}
+.today-discounts[hidden]{display:none!important}
+.today-discounts-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.today-discounts-kicker{font-size:10px;letter-spacing:1.2px;color:#987b42;font-weight:800}
+.today-discounts h2{font-size:clamp(20px,3vw,27px);margin:2px 0 0;color:#173c30}
+.today-discounts-intro{font-size:12px;color:#77847d;margin:4px 0 0}
+.today-discounts-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:12px}
+.today-discount-card{border:1px solid #e5e5d9;border-radius:18px;background:#fff;padding:17px;min-width:0}
+.today-discount-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.today-discount-percent{font-size:20px;font-weight:900;color:#1d674b}
+.today-discount-store{font-size:11px;color:#7b877e}
+.today-discount-card h3{font-size:15px;margin:12px 0 4px;color:#203b30}
+.today-discount-card p{font-size:12px;line-height:1.9;color:#68776e;margin:4px 0}
+.today-discount-meta{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:10px;padding-top:9px;border-top:1px solid #edf0e9;font-size:10px;color:#78847b}
+.today-discount-card button{width:100%;margin-top:13px;border:0;border-radius:999px;background:#173f32;color:#fff;padding:10px 14px;font-weight:800;font-size:12px;cursor:pointer}
+.today-discount-card button:hover{background:#23745a}
+@media(max-width:480px){.today-discounts{padding:17px}.today-discount-card{padding:15px}}
+
 </style>
 </head>
 <body>
@@ -453,6 +473,15 @@ footer strong{color:#f0d9a7;font-size:17px}
       <a class="daily-hub-card" href="#joinShahrplus"><span class="daily-hub-icon" aria-hidden="true">＋</span><span><strong>معرفی کسب‌وکار من</strong><span>به مشتری‌های شهر معرفی شو</span></span></a>
     </nav>
     <div class="daily-hub-foot"><span><strong>شهرپلاس؛ نبض زندگی محلی</strong>، هر روز در دسترس تو</span><span id="dailyHubBusinessCount" aria-live="polite">در حال دریافت ویترین‌های محلی...</span></div>
+  </section>
+
+
+  <section class="today-discounts" id="todayDiscounts" aria-labelledby="todayDiscountsTitle" hidden>
+    <div class="today-discounts-head">
+      <div><span class="today-discounts-kicker">REAL OFFERS · BOSHROUYEH</span><h2 id="todayDiscountsTitle">تخفیف‌های معتبر امروز</h2><p class="today-discounts-intro">فقط پیشنهادهای تأییدشده‌ای که امروز در بازه اعتبارشان هستند.</p></div>
+      <span id="todayDiscountsCount" class="muted" aria-live="polite"></span>
+    </div>
+    <div class="today-discounts-grid" id="todayDiscountsGrid"></div>
   </section>
 
   <section class="notice" id="sendCommunityReport">
@@ -803,22 +832,89 @@ function selectCategory(name) {
   renderStores();
 }
 
-function getActiveDiscounts(storeId) {
-  const now = new Date();
-  const today = [
-    now.getFullYear(),
-    String(now.getMonth() + 1).padStart(2, "0"),
-    String(now.getDate()).padStart(2, "0")
-  ].join("-");
+function iranTodayDateKey() {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Tehran", year: "numeric", month: "2-digit", day: "2-digit"
+  }).formatToParts(new Date());
+  const part = type => parts.find(item => item.type === type)?.value || "";
+  return part("year") + "-" + part("month") + "-" + part("day");
+}
 
+function isValidDateOnly(value) {
+  if (value == null || value === "") return true;
+  if (typeof value !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+  const date = new Date(value + "T12:00:00Z");
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+function formatDiscountDate(value) {
+  if (!value) return "بدون محدودیت";
+  const parts = value.split("-").map(Number);
+  const date = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2], 12));
+  return new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
+    timeZone: "UTC", year: "numeric", month: "short", day: "numeric"
+  }).format(date);
+}
+
+function getActiveDiscounts(storeId) {
+  const today = iranTodayDateKey();
   return allDiscounts
     .filter(d => {
       if (d.store_id !== storeId) return false;
+      if (d.status && d.status !== "approved") return false;
+      if (!isValidDateOnly(d.valid_from) || !isValidDateOnly(d.valid_until)) return false;
       if (d.valid_from && d.valid_from > today) return false;
       if (d.valid_until && d.valid_until < today) return false;
+      if (d.valid_from && d.valid_until && d.valid_from > d.valid_until) return false;
+      if (!allStores.some(store => store.id === d.store_id)) return false;
+      const percent = Number(d.discount_percent);
+      if (!Number.isFinite(percent) || percent <= 0 || percent > 100) return false;
       return true;
     })
     .sort((a, b) => Number(b.discount_percent || 0) - Number(a.discount_percent || 0));
+}
+
+function renderTodayDiscounts() {
+  const section = $("todayDiscounts");
+  const grid = $("todayDiscountsGrid");
+  const count = $("todayDiscountsCount");
+  if (!section || !grid || !count) return;
+  const active = allDiscounts
+    .filter(item => allStores.some(store => store.id === item.store_id))
+    .filter(item => getActiveDiscounts(item.store_id).some(discount => discount.id === item.id))
+    .sort((a, b) => {
+      if (a.valid_until && b.valid_until && a.valid_until !== b.valid_until) return a.valid_until.localeCompare(b.valid_until);
+      if (a.valid_until && !b.valid_until) return -1;
+      if (!a.valid_until && b.valid_until) return 1;
+      return Number(b.discount_percent || 0) - Number(a.discount_percent || 0);
+    }).slice(0, 6);
+  if (!active.length) {
+    section.hidden = true;
+    grid.innerHTML = "";
+    return;
+  }
+  section.hidden = false;
+  count.textContent = active.length.toLocaleString("fa-IR") + " پیشنهاد معتبر";
+  grid.innerHTML = active.map(item => {
+    const store = allStores.find(entry => entry.id === item.store_id);
+    const minimum = item.minimum_purchase != null && Number(item.minimum_purchase) > 0
+      ? "حداقل خرید: " + Number(item.minimum_purchase).toLocaleString("fa-IR") + " تومان"
+      : "بدون حداقل خرید ثبت‌شده";
+    const validity = item.valid_from || item.valid_until
+      ? (item.valid_from ? "شروع: " + formatDiscountDate(item.valid_from) : "شروع آزاد") + " · " +
+        (item.valid_until ? "پایان: " + formatDiscountDate(item.valid_until) : "بدون تاریخ پایان")
+      : "بدون محدودیت تاریخ";
+    return '<article class="today-discount-card">' +
+      '<div class="today-discount-top"><span class="today-discount-percent">' + safe(Number(item.discount_percent).toLocaleString("fa-IR")) + '٪ تخفیف</span>' +
+      '<span class="today-discount-store">' + safe(store ? store.name : "") + '</span></div>' +
+      '<h3>' + safe(item.title || "پیشنهاد ویژه") + '</h3>' +
+      (item.description ? '<p>' + safe(item.description) + '</p>' : '') +
+      '<div class="today-discount-meta"><span>' + safe(minimum) + '</span><span>' + safe(validity) + '</span></div>' +
+      '<button type="button" data-today-discount-store="' + safe(item.store_id) + '">مشاهده ویترین فروشگاه</button></article>';
+  }).join("");
+  grid.querySelectorAll("[data-today-discount-store]").forEach(button => {
+    button.addEventListener("click", () => showStore(button.getAttribute("data-today-discount-store")));
+  });
 }
 
 function renderStores() {
@@ -1308,6 +1404,7 @@ async function loadPublicData() {
 
     allStores = storesResult.data || [];
     allDiscounts = discountsResult.data || [];
+    renderTodayDiscounts();
     allProducts = productsResult.error ? [] : (productsResult.data || []);
     publicProductPhotoUrls = new Map();
     if (!productsResult.error) {
