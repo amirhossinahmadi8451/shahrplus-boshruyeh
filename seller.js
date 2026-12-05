@@ -709,7 +709,7 @@
       try {
         await navigator.share({
           title: "دعوت به شهرپلاس",
-          text: "برای معرفی کسب‌وکارت در شهرپلاس بشرویه از این لینک استفاده کن:",
+          text: buildBusinessInviteText(),
           url: referralUrl.href
         });
         referralMessage.textContent = "پنجره اشتراک‌گذاری باز شد.";
@@ -820,9 +820,19 @@
     posterPreviewImage.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(posterSvg);
     posterPreview.appendChild(posterPreviewImage);
     promoCard.appendChild(posterPreview);
-    const businessInviteText = "سلام! 👋\n" +
-      "اگر محصول یا خدمتی برای عرضه دارید، می‌توانید آن را رایگان در شهرپلاس بشرویه معرفی کنید؛ حتی اگر کسب‌وکارتان خانگی یا آنلاین است.\n" +
-      "برای ثبت درخواست از لینک اختصاصی من استفاده کنید:\n" + referralUrl.href;
+    function buildBusinessInviteText() {
+      const isOnline = referralType.value === "online";
+      const audience = isOnline
+        ? "اگر در فضای مجازی محصول می‌فروشید یا خدمات آنلاین ارائه می‌کنید، می‌توانید رایگان در شهرپلاس بشرویه معرفی شوید."
+        : "اگر در خانه محصول تولید می‌کنید یا سفارش می‌پذیرید، می‌توانید رایگان در شهرپلاس بشرویه معرفی شوید؛ حتی بدون مغازه.";
+      const benefit = isOnline
+        ? "یک ویترین محلی برای دیده‌شدن بیشتر و دریافت سفارش از مشتریان بشرویه داشته باشید."
+        : "محصولات خانگی‌تان را به مشتریان بیشتری در بشرویه معرفی کنید و راه سفارش را ساده‌تر کنید.";
+      return "سلام! 👋\n" + audience + "\n" + benefit +
+        "\nثبت درخواست معرفی اولیه رایگان است و پس از بررسی منتشر می‌شود.\n" +
+        "برای شروع از لینک اختصاصی من استفاده کنید:\n" + referralUrl.href +
+        "\n\nشهرپلاس؛ بازار محلی بشرویه";
+    }
     const promoActions = document.createElement("div");
     promoActions.className = "actions";
     promoCard.appendChild(promoActions);
@@ -879,7 +889,7 @@
       copyPromoText(customerPromoText, "متن استوری و وضعیت به همراه لینک ویترین کپی شد.");
     });
     copyBusinessInvite.addEventListener("click", function () {
-      copyPromoText(businessInviteText, "متن دعوت کسب‌وکارها به همراه لینک اختصاصی معرف کپی شد.");
+      copyPromoText(buildBusinessInviteText(), "متن دعوت اختصاصی به همراه لینک معرف کپی شد.");
     });
     async function createPosterPng() {
       const svgBlob = new Blob([posterSvg], {type:"image/svg+xml;charset=utf-8"});
