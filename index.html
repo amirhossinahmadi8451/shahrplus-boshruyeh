@@ -519,6 +519,62 @@ footer strong{color:#f0d9a7;font-size:17px}
   .header-actions .btn,.header-actions .member-btn{font-size:11px;padding:8px 10px}
 }
 
+
+/* Small-screen and desktop-mode viewport safety */
+html,body{
+  width:100%;
+  max-width:100%;
+  min-width:0;
+  overflow-x:hidden;
+}
+body{position:relative}
+header,.hero,main,footer{
+  width:100%;
+  max-width:100%;
+  min-width:0;
+}
+@media(max-width:1024px){
+  header{
+    display:flex;
+    flex-direction:column;
+    align-items:stretch;
+    width:100%;
+    padding:12px 14px;
+    gap:10px;
+  }
+  .logo{align-self:flex-end}
+  .header-actions{
+    width:100%;
+    max-width:100%;
+    min-width:0;
+    flex-wrap:nowrap;
+    overflow-x:auto;
+    overflow-y:hidden;
+  }
+  .header-actions>a,.header-actions button{flex:0 0 auto}
+  .hero{
+    width:100%;
+    max-width:100%;
+    padding:44px 18px;
+    min-height:0;
+  }
+  .hero-inner{width:100%;max-width:100%;min-width:0}
+  .hero h1,.hero p{max-width:100%;overflow-wrap:anywhere}
+  main.container{
+    width:100%;
+    max-width:100%;
+    padding:22px 14px 38px;
+  }
+  .daily-hub,.local-news,.marketplace-spotlight,.founder-invite,
+  .today-discounts{width:100%;max-width:100%;min-width:0}
+}
+@media(max-width:720px){
+  .home-business-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:390px){
+  .home-business-list{grid-template-columns:minmax(0,1fr)}
+}
+
 </style>
 </head>
 <body>
