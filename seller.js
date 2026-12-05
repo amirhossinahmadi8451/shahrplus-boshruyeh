@@ -742,6 +742,39 @@
       (store.category ? "دسته‌بندی: " + store.category + "\n" : "") +
       "برای دیدن معرفی و راه‌های سفارش، این لینک را باز کنید:\n" + publicStoreUrl +
       "\n\nبازار محلی بشرویه؛ شهرپلاس";
+    // Branded, downloadable SVG poster for seller social sharing.
+    function escapePosterText(value) {
+      return String(value || "").replace(/[&<>"']/g, function (char) {
+        return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&apos;"}[char];
+      });
+    }
+    function posterLine(value, maxLength) {
+      const text = String(value || "").replace(/\\s+/g, " ").trim();
+      return text.length > maxLength ? text.slice(0, maxLength - 1) + "…" : text;
+    }
+    const posterName = posterLine(store.name, 30);
+    const posterCategory = posterLine(store.category || "کسب‌وکار محلی بشرویه", 34);
+    const posterDescription = posterLine(store.description || "محصولات و خدمات باکیفیت، نزدیک شما", 52);
+    const posterSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080" viewBox="0 0 1080 1080">' +
+      '<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#173f32"/><stop offset="1" stop-color="#286b50"/></linearGradient><linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3d99a"/><stop offset="1" stop-color="#c59a4a"/></linearGradient></defs>' +
+      '<rect width="1080" height="1080" rx="72" fill="#f7f5ee"/><rect x="28" y="28" width="1024" height="1024" rx="58" fill="url(#bg)"/>' +
+      '<circle cx="900" cy="160" r="210" fill="#ffffff" opacity=".045"/><circle cx="150" cy="900" r="250" fill="#ffffff" opacity=".04"/>' +
+      '<path d="M120 270 H960" stroke="url(#gold)" stroke-width="3" opacity=".8"/>' +
+      '<text x="540" y="170" text-anchor="middle" direction="rtl" font-family="Tahoma,Arial,sans-serif" font-size="42" font-weight="700" fill="#f4d99c">شهرپلاس | بازار محلی بشرویه</text>' +
+      '<text x="540" y="430" text-anchor="middle" direction="rtl" font-family="Tahoma,Arial,sans-serif" font-size="76" font-weight="700" fill="#ffffff">' + escapePosterText(posterName) + '</text>' +
+      '<text x="540" y="535" text-anchor="middle" direction="rtl" font-family="Tahoma,Arial,sans-serif" font-size="42" fill="#f3d99a">' + escapePosterText(posterCategory) + '</text>' +
+      '<text x="540" y="665" text-anchor="middle" direction="rtl" font-family="Tahoma,Arial,sans-serif" font-size="34" fill="#ffffff">' + escapePosterText(posterDescription) + '</text>' +
+      '<rect x="235" y="770" width="610" height="100" rx="50" fill="url(#gold)"/>' +
+      '<text x="540" y="835" text-anchor="middle" direction="rtl" font-family="Tahoma,Arial,sans-serif" font-size="36" font-weight="700" fill="#173f32">مشاهده ویترین و راه‌های سفارش</text>' +
+      '<text x="540" y="960" text-anchor="middle" direction="rtl" font-family="Tahoma,Arial,sans-serif" font-size="30" fill="#e8eee9">برای دیدن محصولات و خدمات، لینک ویترین را باز کنید</text></svg>';
+    const posterPreview = document.createElement("div");
+    posterPreview.style.cssText = "max-width:420px;margin:14px auto 4px;padding:10px;border-radius:22px;background:#f4f1e7;border:1px solid #e5dfcf";
+    const posterPreviewImage = document.createElement("img");
+    posterPreviewImage.alt = "پیش‌نمایش کارت معرفی " + store.name;
+    posterPreviewImage.style.cssText = "display:block;width:100%;height:auto;border-radius:15px";
+    posterPreviewImage.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(posterSvg);
+    posterPreview.appendChild(posterPreviewImage);
+    promoCard.appendChild(posterPreview);
     const businessInviteText = "سلام! 👋\n" +
       "اگر محصول یا خدمتی برای عرضه دارید، می‌توانید آن را رایگان در شهرپلاس بشرویه معرفی کنید؛ حتی اگر کسب‌وکارتان خانگی یا آنلاین است.\n" +
       "برای ثبت درخواست از لینک اختصاصی من استفاده کنید:\n" + referralUrl.href;
@@ -757,6 +790,12 @@
     const copyBusinessInvite = sellerText("button", "کپی دعوت کسب‌وکارها", promoActions);
     copyBusinessInvite.className = "member-btn";
     copyBusinessInvite.type = "button";
+    const downloadPoster = sellerText("button", "دانلود کارت معرفی", promoActions);
+    downloadPoster.className = "member-btn";
+    downloadPoster.type = "button";
+    const sharePoster = sellerText("button", "اشتراک‌گذاری کارت", promoActions);
+    sharePoster.className = "member-btn";
+    sharePoster.type = "button";
     const promoMessage = sellerText("div", "", promoCard);
     promoMessage.className = "data-status";
     async function copyPromoText(value, successText) {
@@ -796,6 +835,36 @@
     });
     copyBusinessInvite.addEventListener("click", function () {
       copyPromoText(businessInviteText, "متن دعوت کسب‌وکارها به همراه لینک اختصاصی معرف کپی شد.");
+    });
+    downloadPoster.addEventListener("click", function () {
+      const blob = new Blob([posterSvg], {type:"image/svg+xml;charset=utf-8"});
+      const fileUrl = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      const safeName = String(store.name || "shahrplus").replace(/[^\\p{L}\\p{N}-]+/gu, "-").replace(/^-+|-+$/g, "").slice(0,48) || "shahrplus";
+      link.href = fileUrl;
+      link.download = "shahrplus-" + safeName + "-poster.svg";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(function () { URL.revokeObjectURL(fileUrl); }, 1500);
+      promoMessage.textContent = "کارت معرفی ذخیره شد؛ می‌توانید آن را در شبکه‌های اجتماعی منتشر کنید.";
+    });
+    sharePoster.addEventListener("click", async function () {
+      const blob = new Blob([posterSvg], {type:"image/svg+xml"});
+      const file = new File([blob], "shahrplus-storefront.svg", {type:"image/svg+xml"});
+      try {
+        if (navigator.canShare && navigator.canShare({files:[file]}) && navigator.share) {
+          await navigator.share({files:[file],title:"معرفی " + store.name + " در شهرپلاس",text:customerPromoText});
+          promoMessage.textContent = "کارت معرفی برای اشتراک‌گذاری ارسال شد.";
+        } else if (navigator.share) {
+          await navigator.share({title:"معرفی " + store.name + " در شهرپلاس",text:customerPromoText,url:publicStoreUrl});
+          promoMessage.textContent = "لینک و متن معرفی آماده اشتراک‌گذاری شد؛ برای ارسال تصویر، کارت را دانلود کنید.";
+        } else {
+          downloadPoster.click();
+        }
+      } catch (error) {
+        if (error && error.name !== "AbortError") promoMessage.textContent = "اشتراک‌گذاری مستقیم تصویر پشتیبانی نشد؛ کارت را دانلود کنید.";
+      }
     });
 
     // Seller-owned public storefront profile editor. RLS keeps status and ownership immutable.
