@@ -126,9 +126,18 @@
       const wa = digits(ad.whatsapp_phone || ad.contact_phone).replace(/[^0-9]/g, "").replace(/^0/,"98");
       const waHref = wa.length >= 10 ? "https://wa.me/" + wa : "";
       const date = new Date(ad.created_at).toLocaleDateString("fa-IR");
-      return '<article class="sp-ad"><div class="sp-ad-top"><span class="sp-ad-type">' + safe(types[ad.ad_type] || "آگهی") + ' · ' + safe(ad.category) + (myAdsMode ? ' · ' + safe(statuses[ad.status] || ad.status) : '') + '</span><span class="sp-ad-date">' + safe(date) + '</span></div><h3>' + safe(ad.title) + '</h3><p class="sp-ad-desc">' + safe(ad.description) + '</p><div class="sp-ad-meta"><span>' + safe(ad.city) + '</span><strong class="sp-ad-price">' + safe(money(ad.price_toman)) + '</strong></div><div class="sp-ad-contact">' + (phone ? '<a href="' + safe(phone) + '">تماس</a>' : '') + (waHref ? '<a href="' + safe(waHref) + '" target="_blank" rel="noopener noreferrer">واتساپ</a>' : '') + '</div><details class="sp-ad-details"><summary>جزئیات و اشتراک‌گذاری</summary><p class="sp-ad-desc"></p><button class="sp-ad-detail-btn" type="button" data-sp-share="' + safe(ad.id) + '">کپی لینک آگهی</button></details></article>';
+      return '<article class="sp-ad"><div class="sp-ad-top"><span class="sp-ad-type">' + safe(types[ad.ad_type] || "آگهی") + ' · ' + safe(ad.category) + (myAdsMode ? ' · ' + safe(statuses[ad.status] || ad.status) : '') + '</span><span class="sp-ad-date">' + safe(date) + '</span></div><h3>' + safe(ad.title) + '</h3><p class="sp-ad-desc">' + safe(ad.description) + '</p><div class="sp-ad-meta"><span>' + safe(ad.city) + '</span><strong class="sp-ad-price">' + safe(money(ad.price_toman)) + '</strong></div><div class="sp-ad-contact">' + (phone ? '<a href="' + safe(phone) + '">تماس</a>' : '') + (waHref ? '<a href="' + safe(waHref) + '" target="_blank" rel="noopener noreferrer">واتساپ</a>' : '') + '</div><details class="sp-ad-details" id="sp-ad-' + safe(ad.id) + '"><summary>جزئیات و اشتراک‌گذاری</summary><p class="sp-ad-desc">' + safe(ad.description) + '</p><button class="sp-ad-detail-btn" type="button" data-sp-share="' + safe(ad.id) + '">کپی لینک آگهی</button></details></article>';
     }).join("") : '<div class="sp-market-empty">' + (myAdsMode ? "هنوز آگهی‌ای در حساب شما ثبت نشده است." : "آگهی منطبق پیدا نشد. اولین آگهی این دسته را ثبت کن.") + '</div>';
   }
+
+  function openSharedAdFromHash() {
+    const match = location.hash.match(/^#agahi-([0-9a-f-]{36})$/i);
+    if (!match) return;
+    const ad = ads.find(item => item.id === match[1] && item.status === "approved");
+    const details = ad && $id("sp-ad-" + ad.id);
+    if (details) { details.open = true; details.scrollIntoView({behavior:"smooth",block:"center"}); }
+  }
+  window.addEventListener("hashchange",openSharedAdFromHash);
 
   async function loadAds(own = false) {
     $id("spAdList").innerHTML = '<div class="sp-market-empty">در حال دریافت آگهی‌ها...</div>';
@@ -150,6 +159,7 @@
     myAdsMode = own;
     $id("spMyAds").textContent = own ? "بازگشت به همه آگهی‌ها" : "آگهی‌های من";
     renderAds();
+    openSharedAdFromHash();
   }
 
   $id("spAdList").addEventListener("click",async event => {
