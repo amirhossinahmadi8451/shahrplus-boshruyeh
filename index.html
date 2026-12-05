@@ -873,10 +873,13 @@ function renderStores() {
     const storeA=allStores.find(item=>item.id===a.store_id),storeB=allStores.find(item=>item.id===b.store_id);
     return searchScore([b.name,b.description,b.category,storeB&&storeB.name,storeB&&storeB.category].join(" "))-searchScore([a.name,a.description,a.category,storeA&&storeA.name,storeA&&storeA.category].join(" "));
   }).slice(0,36);
-  const matchedAds = homeQuery ? allAds.filter(ad => {
+  const matchedAds = allAds.filter(ad => {
     const categoryMatch = activeHomeBusinessCategory === "همه" || ad.category === activeHomeBusinessCategory;
-    return categoryMatch && matchesSearch([ad.title,ad.description,ad.category,ad.city,ad.ad_type].join(" "));
-  }).sort((a,b)=>searchScore([b.title,b.description,b.category,b.city,b.ad_type].join(" "))-searchScore([a.title,a.description,a.category,a.city,a.ad_type].join(" "))).slice(0,24) : [];
+    return categoryMatch && (!homeQuery || matchesSearch([ad.title,ad.description,ad.category,ad.city,ad.ad_type].join(" ")));
+  }).sort((a,b) => homeQuery
+    ? searchScore([b.title,b.description,b.category,b.city,b.ad_type].join(" "))-searchScore([a.title,a.description,a.category,a.city,a.ad_type].join(" "))
+    : new Date(b.created_at)-new Date(a.created_at)
+  ).slice(0,homeQuery ? 24 : 8);
   const physicalStores = allStores.filter(store => !["home","online"].includes(store.business_type || "physical")).filter(matches);
 
   function card(store, homeMode) {
@@ -922,7 +925,7 @@ function renderStores() {
   const adMarkup = matchedAds.map(ad => {
     const typeLabel = {"sell":"برای فروش","service":"خدمات","wanted":"درخواست خرید","rent":"اجاره"}[ad.ad_type] || "آگهی";
     const price = ad.price_toman !== null && ad.price_toman !== undefined ? Number(ad.price_toman).toLocaleString("fa-IR")+" تومان" : "توافقی";
-    return '<article class="store home-business-card home-product-card home-classified-card"><div class="store-card-top"><span class="business-kind">نیازمندی بشرویه · '+safe(typeLabel)+'</span><span class="discount">'+safe(ad.category || "آگهی محلی")+'</span></div><h3>'+safe(ad.title)+'</h3><p class="store-category">'+safe(ad.city || "بشرویه")+"</p><p>"+safe(ad.description || "برای مشاهده جزئیات آگهی وارد صفحه آن شوید.")+'</p><strong class="home-product-price">'+safe(price)+'</strong><div class="store-contact-actions"><a href="/agahi/'+encodeURIComponent(ad.id)+'">مشاهده آگهی</a></div></article>';
+    return '<article class="store home-business-card home-product-card home-classified-card"><div class="store-card-top"><span class="business-kind">نیازمندی بشرویه · '+safe(typeLabel)+'</span><span class="discount">'+safe(ad.category || "آگهی محلی")+'</span></div><h3>'+safe(ad.title)+'</h3><p class="store-category">'+safe(ad.city || "بشرویه")+"</p><p>"+safe(ad.description || "برای مشاهده جزئیات آگهی وارد صفحه آن شوید.")+'</p><strong class="home-product-price">'+safe(price)+'</strong><div class="store-contact-actions"><a href="#localMarketplace">بازکردن آگهی‌ها</a></div></article>';
   }).join("");
   const productMarkup = matchedProducts.map(productCard).join("");
   const businessMarkup = homeBusinesses.map(store => card(store,["home","online"].includes(store.business_type || "physical"))).join("");
@@ -934,7 +937,7 @@ function renderStores() {
   const visibleAds = activeHomeResultType==="all"||activeHomeResultType==="ads";
   const totalMatches = activeHomeResultType==="all" ? resultCounts.all : resultCounts[activeHomeResultType];
   $("homeBusinessCount").textContent = resultCounts.all
-    ? resultCounts.all.toLocaleString("fa-IR")+" نتیجه مرتبط پیدا شد؛ برای محدودکردن نمایش، نوع موردنظر را انتخاب کن."
+    ? (homeQuery ? resultCounts.all.toLocaleString("fa-IR")+" نتیجه مرتبط پیدا شد؛ برای محدودکردن نمایش، نوع موردنظر را انتخاب کن." : resultCounts.all.toLocaleString("fa-IR")+" مورد برای مرور؛ تازه‌ترین نیازمندی‌ها هم در همین صفحه نمایش داده می‌شوند.")
     : homeQuery ? "نتیجه‌ای پیدا نشد؛ عبارت کوتاه‌تر یا دسته‌بندی دیگری را امتحان کن." : "هنوز محصول یا کسب‌وکار تأییدشده‌ای برای نمایش وجود ندارد.";
   const groupedMarkup = (visibleProducts && matchedProducts.length ? '<h3 class="home-result-section-title">محصولات و خدمات <small>'+matchedProducts.length.toLocaleString("fa-IR")+'</small></h3>'+productMarkup : "") + (visibleBusinesses && homeBusinesses.length ? '<h3 class="home-result-section-title">کسب‌وکارهای محلی <small>'+homeBusinesses.length.toLocaleString("fa-IR")+'</small></h3>'+businessMarkup : "") + (visibleAds && matchedAds.length ? '<h3 class="home-result-section-title">نیازمندی‌های بشرویه <small>'+matchedAds.length.toLocaleString("fa-IR")+'</small></h3>'+adMarkup : "");
   $("homeBusinessList").innerHTML = totalMatches
