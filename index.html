@@ -513,6 +513,7 @@ footer strong{color:#f0d9a7;font-size:17px}
     <button class="tab" onclick="showAdminTab('discounts',this)">درخواست تخفیف‌ها</button>
     <button class="tab" onclick="showAdminTab('approved',this)">فروشگاه‌های تأییدشده</button>
     <button class="tab" onclick="showAdminTab('payments',this)">پرداخت‌های عضویت</button>
+    <button class="tab" onclick="showAdminTab('reports',this)">گزارش‌های شهروندی</button>
   </div>
 
   <div id="adminMessage" class="data-status">پنل مدیریت</div>
@@ -657,6 +658,7 @@ let allDiscounts = [];
 let adminStores = [];
 let adminDiscounts = [];
 let adminPayments = [];
+let adminReports = [];
 let activeCategory = "همه";
 let activeHomeBusinessCategory = "همه";
 let adminUser = null;
@@ -1073,7 +1075,9 @@ $("adminContent").addEventListener("click", event => {
     status: target.dataset.status,
     receiptPath: target.dataset.receiptPath
   };
-  if (action === "store" && id && ["approved","rejected"].includes(status)) {
+  if (action === "report" && id && ["approved","rejected"].includes(status)) {
+    reviewCommunityReport(id,status);
+  } else if (action === "store" && id && ["approved","rejected"].includes(status)) {
     changeStoreStatus(id,status);
   } else if (action === "discount" && id && ["approved","rejected"].includes(status)) {
     changeDiscountStatus(id,status);
@@ -1481,21 +1485,26 @@ async function loadAdminData() {
   showMessage("adminMessage","در حال دریافت اطلاعات مدیریت...");
 
   try {
-    const [storesResult,discountsResult,paymentsResult] = await Promise.all([
+    const [storesResult,discountsResult,paymentsResult,reportsResult] = await Promise.all([
       client.from("stores")
         .select("id,name,category,city,address,phone,description,status"),
       client.from("discounts")
         .select("id,store_id,title,description,discount_percent,minimum_purchase,status"),
       client.from("membership_payments")
         .select("id,user_id,amount,sender_name,sender_card_last4,tracking_code,payment_date,receipt_file_path,status,admin_note,created_at,reviewed_at")
+        .order("created_at",{ascending:false}),
+      client.from("community_reports")
+        .select("id,user_id,title,summary,category,source_url,contact_phone,city,status,created_at")
         .order("created_at",{ascending:false})
     ]);
 
     if (storesResult.error) throw storesResult.error;
     if (discountsResult.error) throw discountsResult.error;
     if (paymentsResult.error) throw paymentsResult.error;
+    if (reportsResult.error) throw reportsResult.error;
 
     adminPayments = paymentsResult.data || [];
+    adminReports = reportsResult.data || [];
     adminStores = storesResult.data || [];
     adminDiscounts = discountsResult.data || [];
 
@@ -1524,7 +1533,7 @@ function showAdminTab(tab,button) {
   if (button) {
     button.classList.add("active");
   } else {
-    const index = {stores:0,discounts:1,approved:2,payments:3}[tab];
+    const index = {stores:0,discounts:1,approved:2,payments:3,reports:4}[tab];
     document.querySelectorAll(".tab")[index]?.classList.add("active");
   }
 
@@ -1591,6 +1600,24 @@ function showAdminTab(tab,button) {
     `).join("") : '<div class="empty">درخواست پرداخت در انتظار بررسی وجود ندارد.</div>';
   }
 
+  if (tab === "reports") {
+    const items = adminReports.filter(r => r.status === "pending");
+    content.innerHTML = items.length ? items.map(r => `
+      <div class="admin-item">
+        <h3>${safe(r.title)}</h3>
+        <p><strong>دسته:</strong> ${safe(r.category)} | <strong>شهر:</strong> ${safe(r.city)}</p>
+        <p>${safe(r.summary)}</p>
+        <p><strong>زمان ثبت:</strong> ${safe(new Date(r.created_at).toLocaleString("fa-IR"))}</p>
+        ${r.source_url ? `<p><a href="${safe(r.source_url)}" target="_blank" rel="noopener noreferrer">مشاهده منبع ارسالی</a></p>` : ""}
+        ${r.contact_phone ? `<p><strong>راه تماس:</strong> ${safe(r.contact_phone)}</p>` : ""}
+        <div class="actions">
+          <button class="approve" data-action="report" data-id="${safe(r.id)}" data-status="approved">تأیید و انتشار</button>
+          <button class="reject" data-action="report" data-id="${safe(r.id)}" data-status="rejected">رد گزارش</button>
+        </div>
+      </div>
+    `).join("") : '<div class="empty">گزارش شهروندیِ در انتظار بررسی وجود ندارد.</div>';
+  }
+
   if (tab === "approved") {
     const items = adminStores.filter(s => s.status === "approved");
 
@@ -1602,6 +1629,30 @@ function showAdminTab(tab,button) {
         <span class="discount">تأییدشده</span>
       </div>
     `).join("") : '<div class="empty">هنوز فروشگاه تأییدشده‌ای وجود ندارد.</div>';
+  }
+}
+
+async function reviewCommunityReport(id,status) {
+  const actionText = status === "approved" ? "تأیید و انتشار عمومی" : "رد گزارش";
+  if (!confirm(`آیا از ${actionText} این گزارش اطمینان داری؟ پیش از تأیید، صحت محتوا و منبع را بررسی کن.`)) return;
+  if (!adminUser) {
+    showMessage("adminMessage","نشست مدیریت معتبر نیست؛ دوباره وارد شو.",true);
+    return;
+  }
+  try {
+    const {data,error} = await client.from("community_reports")
+      .update({status,reviewed_by:adminUser.id,reviewed_at:new Date().toISOString(),updated_at:new Date().toISOString()})
+      .eq("id",id).eq("status","pending")
+      .select("id");
+    if (error) throw error;
+    if (!data || !data.length) throw new Error("این گزارش قبلاً بررسی شده یا دیگر در انتظار بررسی نیست.");
+    await loadAdminData();
+    showMessage("adminMessage",status === "approved"
+      ? "گزارش تأیید شد و در صورت فعال بودن نمایش عمومی، برای شهروندان قابل مشاهده است."
+      : "گزارش رد شد و در بخش عمومی نمایش داده نمی‌شود.");
+  } catch (error) {
+    console.error(error);
+    showMessage("adminMessage","خطا در بررسی گزارش: " + error.message,true);
   }
 }
 
